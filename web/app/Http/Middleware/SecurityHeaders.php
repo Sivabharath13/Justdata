@@ -10,9 +10,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
-    // No inline scripts or styles are allowed (coding-style rule), so 'self' is enough.
+    // Scripts: same-origin files only (no inline JS). Styles allow inline because ECharts
+    // tooltips set style attributes; style injection cannot run code.
     private const HEADERS = [
-        'Content-Security-Policy' => "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        'Content-Security-Policy' => "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
         'X-Frame-Options' => 'DENY',
         'X-Content-Type-Options' => 'nosniff',
         'Referrer-Policy' => 'same-origin',

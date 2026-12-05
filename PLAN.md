@@ -1,6 +1,6 @@
 # PLAN
 
-Current phase: 1 | Active slice: M04
+Current phase: 2 | Active slice: M10 (plan approval card)
 Mode: build the complete end-to-end product first (user decision 2026-12-06); reviews + polish in a later fine-tune pass.
 Legend: [ ] todo  [~] in progress  [x] done
 Each slice is a vertical cut: migration + PHP + Python + UI + tests.
@@ -53,23 +53,37 @@ Engine DB tests: database `justdata_test` (create once: root; grant ALL to justd
 - [~] 14 (partial: engine db tests cover claim/reap/fencing; full browser check deferred to fine-tune) Manual browser check (php artisan serve + worker + /dev/jobs): queued -> running -> done bar; fail_at_step shows safe error; stop worker -> "Waiting for the analysis engine" appears at 15 s; kill -9 worker mid-job -> job requeued ~120 s then done; second user gets 404 on first user's job id; SIGTERM exits cleanly.
 - [ ] 15 (deferred to fine-tune pass) Run security-reviewer + code-reviewer; fix findings; both suites + ruff/black/pint green; PLAN -> [x].
 Risks: MariaDB vs SQLite differences (checked by db-marked engine tests and manual check); TIMESTAMP zone drift (both sides pinned to +00:00, asserted); lease_expired reaper racing a slow heartbeat (fencing, tested); dev routes leaking to prod (env gate on both sides, tested).
-### M04 Upload and ingest (CSV/Excel -> ds_{id}) [ ]
-### M05 Profiling and data health card [ ]
-### M06 Cleaning pipeline + cleaning log [ ]
-### M07 Intent understanding (question -> goal) [ ]
-### M08 EDA + descriptive analysis [ ]
-### M09 Results UI (summary, tables, charts) [ ]
+### M04 Upload and ingest (CSV/Excel -> ds_{id}) [x]
+- [x] MVP: CSV/Excel upload, encoding + delimiter + header detection, type inference, ds_{id} via tmp+RENAME. Review + polish in fine-tune pass.
+### M05 Profiling and data health card [x]
+- [x] MVP: semantic types (pii/id/geo/money/free_text/category), issues, 0-100 health score, health card. Review + polish in fine-tune pass.
+### M06 Cleaning pipeline + cleaning log [x]
+- [x] MVP: working copy only: duplicates, whitespace, missing in used columns; logged. Review + polish in fine-tune pass.
+### M07 Intent understanding (question -> goal) [x]
+- [x] MVP: rule-based parser (no LLM key yet); LLM can replace parse_question behind Intent. Review + polish in fine-tune pass.
+### M08 EDA + descriptive analysis [x]
+- [x] MVP: EDA, group breakdowns, trends. Review + polish in fine-tune pass.
+### M09 Results UI (summary, tables, charts) [x]
+- [x] MVP: results page: summary, findings, KPIs, tables, ECharts, How we did it tab. Review + polish in fine-tune pass.
 
 ## Phase 2 - Method intelligence
-### M10 Method router + validator + plan approval card [ ]
-### M11 Hypothesis tests and A/B tests [ ]
-### M12 Regression (linear / logistic) [ ]
-### M13 Explanations + grounding check [ ]
+### M10 Method router + validator + plan approval card [~]
+- [x] Router + validator (suitable / caveats / not_suitable + reason + alternative)
+- [ ] Plan approval card (require_approval -> awaiting_approval -> approve/edit)
+### M11 Hypothesis tests and A/B tests [~]
+- [x] Engine method working end to end (tests vs scipy/known answers)
+### M12 Regression (linear / logistic) [~]
+- [x] Engine method working end to end (tests vs scipy/known answers)
+### M13 Explanations + grounding check [~]
+- [x] Engine method working end to end (tests vs scipy/known answers)
 
 ## Phase 3 - Advanced methods and reports
-### M14 Time-series forecast [ ]
-### M15 Thematic analysis (text) [ ]
-### M16 Clustering / segmentation [ ]
+### M14 Time-series forecast [~]
+- [x] Engine method working end to end (tests vs scipy/known answers)
+### M15 Thematic analysis (text) [~]
+- [x] Engine method working end to end (tests vs scipy/known answers)
+### M16 Clustering / segmentation [~]
+- [x] Engine method working end to end (tests vs scipy/known answers)
 ### M17 Report export (PDF / Excel) [ ]
 
 ## Phase 4 - Connect and learn

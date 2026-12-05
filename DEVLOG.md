@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 03:00 | M04-M16 | feat
+What: end-to-end MVP - upload CSV/Excel -> ingest job (ds_{id}) -> profile + health card -> ask a question -> rule-based intent -> method router/validator -> cleaning log -> method (descriptive, t-test/ANOVA/non-parametric, chi-square, linear/logistic regression, correlation, forecast, k-means, thematic) -> ECharts specs -> grounded report -> results page
+Why: user asked for the complete product end to end first, fine-tune later
+Files: engine/app/{ingest,profile,clean,intent,router,methods,charts,report}, engine/app/jobs/{ingest,analyze}.py, engine/app/repository.py; web Dataset/Analysis controllers, DatasetService, 2 migrations, 7 models, pages/datasets + pages/analyses, public/js/{tables,charts}.js, vendor echarts 5.6.1; samples/
+Tests: pytest 79 passed | artisan 79 passed | ruff/black/pint clean | live run: register -> upload sales.csv -> ask -> ANOVA result + chart + summary
+Next: M10 plan approval card, M17 exports, then M18-M23; fine-tune pass (security-reviewer, code-reviewer, manual browser checks)
+Gotchas: csv.Sniffer fails on short files with title lines - score each delimiter by consistent width instead. Percent + int mix in pandas needs Float64 before where(). Never-negative forecasts: drop the trend instead of clipping to 0. ruff E501 ignored (black owns line length).
+
 ## 2026-12-06 01:30 | M03 | feat
 What: analysis_jobs queue (ADR 001): JobService, AnalysisJobPolicy (404), GET /api/jobs/{id}, Python worker (SKIP LOCKED claim, fenced writes, heartbeat, reaper, SIGTERM), dev-only noop job + /dev/jobs page with job-progress.js
 Why: every analysis runs as a background job with live progress

@@ -5,10 +5,11 @@ A False return means the lease was lost (reaped or cancelled): stop without writ
 All time comparisons use the database clock, NOW().
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Engine, TextClause, text
+from sqlalchemy import Connection, Engine, TextClause, text
 
 from app.jobs.types import USER_MESSAGES, ErrorCode
 
@@ -82,8 +83,29 @@ def heartbeat(engine: Engine, job_id: int, worker_id: str) -> bool:
     return _write(engine, _HEARTBEAT, {"id": job_id, "worker": worker_id}) == 1
 
 
-def complete(engine: Engine, job_id: int, worker_id: str) -> bool:
-    return _write(engine, _COMPLETE, {"id": job_id, "worker": worker_id}) == 1
+class _FenceLost(Exception):
+    pass
+
+
+def complete(
+    engine: Engine,
+    job_id: int,
+    worker_id: str,
+    write: Callable[[Connection], None] | None = None,
+) -> bool:
+    """Mark done; `write` persists the job's results in the same transaction (ADR 001).
+
+    The fenced status change runs first, so a lost lease writes nothing at all.
+    """
+    try:
+        with engine.begin() as connection:
+            if connection.execute(_COMPLETE, {"id": job_id, "worker": worker_id}).rowcount != 1:
+                raise _FenceLost
+            if write is not None:
+                write(connection)
+    except _FenceLost:
+        return False
+    return True
 
 
 def fail(engine: Engine, job_id: int, worker_id: str, code: ErrorCode, message: str) -> bool:

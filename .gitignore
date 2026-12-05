@@ -25,6 +25,7 @@ uploads/
 *.xlsx
 *.xls
 !engine/tests/fixtures/**
+!samples/**
 
 # OS / editor
 .DS_Store

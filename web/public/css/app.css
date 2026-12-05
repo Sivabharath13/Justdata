@@ -100,3 +100,68 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 
 .job-progress { width: 100%; height: 1rem; margin-top: var(--space); accent-color: var(--color-primary); }
 .job-status { margin: 0.5rem 0 0; font-weight: 600; }
+
+/* ---------- product pages ---------- */
+h1 { margin-top: 0.25rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+.card + .card, .grid-2 + .card, .card + .grid-2, #tables .card, .charts .card { margin-top: var(--space); }
+.page { max-width: 1120px; }
+.small { font-size: 0.85rem; }
+.notice { padding: 0.75rem 1rem; background: #eaf2ff; border-radius: var(--radius); }
+.plain-list { list-style: none; padding: 0; margin: 0; }
+.plain-list li { padding: 0.3rem 0; border-bottom: 1px solid var(--color-bg); }
+.plain-list li:last-child { border-bottom: 0; }
+.form-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space); }
+.form-row .button { margin-top: 0; }
+.form textarea {
+    padding: 0.6rem 0.75rem; font: inherit; border: 1px solid var(--color-border);
+    border-radius: var(--radius); resize: vertical;
+}
+
+.grid-2 { display: grid; gap: var(--space); grid-template-columns: 1fr; }
+@media (min-width: 800px) { .grid-2 { grid-template-columns: 1fr 1.4fr; } }
+
+.table-wrap { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.data-table th, .data-table td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.data-table th { background: var(--color-bg); font-weight: 600; white-space: nowrap; }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table.compact td { white-space: nowrap; font-size: 0.85rem; }
+
+.status { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.8rem; background: var(--color-bg); }
+.status-ready, .status-done { background: #e3f6ec; color: #17663a; }
+.status-failed, .status-cancelled { background: #fdecea; color: var(--color-error); }
+.status-running, .status-ingesting, .status-queued, .status-uploaded { background: #fff4de; color: #8a5a00; }
+
+.health-score { font-size: 3rem; font-weight: 700; margin: 0; line-height: 1; }
+.health-score span { font-size: 1.2rem; color: var(--color-muted); }
+.health-good { color: #17663a; } .health-ok { color: #8a5a00; } .health-poor { color: var(--color-error); }
+.issues li::before { content: "⚠ "; color: #b58b00; }
+
+.link-button { background: none; border: 0; padding: 0; color: var(--color-primary); font: inherit; cursor: pointer; text-align: left; }
+.link-button:hover { text-decoration: underline; }
+.danger-zone { margin-top: calc(var(--space) * 2); text-align: right; }
+
+.question { font-size: 1.5rem; }
+.summary { font-size: 1.15rem; line-height: 1.6; margin: 0; }
+.findings { margin: 0.75rem 0 0; padding-left: 1.2rem; }
+.findings li { margin: 0.3rem 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; margin-top: var(--space); }
+.kpi { padding: 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-bg); }
+.kpi strong { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 0.8rem; color: var(--color-muted); text-transform: capitalize; }
+
+.tabs { display: flex; gap: 0.25rem; margin-top: calc(var(--space) * 1.5); border-bottom: 1px solid var(--color-border); }
+.tab { padding: 0.6rem 1rem; font: inherit; background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; color: var(--color-muted); }
+.tab.active { color: var(--color-text); border-bottom-color: var(--color-primary); font-weight: 600; }
+.tab-panel { padding-top: var(--space); }
+.charts { display: grid; gap: var(--space); grid-template-columns: 1fr; }
+@media (min-width: 900px) { .charts { grid-template-columns: 1fr 1fr; } }
+.charts .card { margin-top: 0; }
+.chart { width: 100%; height: 340px; }
+.plan { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0; }
+.plan dt { font-weight: 600; color: var(--color-muted); }
+.plan dd { margin: 0; }
+.cleaning { margin: 0; padding-left: 1.2rem; }
+.code { margin: 0; padding: var(--space); background: #1b1f24; color: #e6edf3; border-radius: var(--radius); overflow-x: auto; font-size: 0.85rem; white-space: pre-wrap; }

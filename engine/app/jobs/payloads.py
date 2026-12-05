@@ -27,9 +27,25 @@ class NoopPayloadV1(Payload):
         return self
 
 
-# Types appear here as their slices land (ingest in M04, analyze in M07+, export in M17).
+class IngestPayloadV1(Payload):
+    v: Literal[1]
+
+
+class AnalyzeOptions(Payload):
+    require_approval: bool = False
+    language: str = Field(default="en", max_length=10)
+
+
+class AnalyzePayloadV1(Payload):
+    v: Literal[1]
+    options: AnalyzeOptions = AnalyzeOptions()
+
+
+# Export (M17) is added when its slice lands.
 PAYLOAD_MODELS: dict[tuple[str, int], type[Payload]] = {
     (JobType.NOOP, 1): NoopPayloadV1,
+    (JobType.INGEST, 1): IngestPayloadV1,
+    (JobType.ANALYZE, 1): AnalyzePayloadV1,
 }
 
 

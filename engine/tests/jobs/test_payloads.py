@@ -20,7 +20,7 @@ def test_valid_noop_payload_from_json_string() -> None:
     [
         ("noop", '{"v": 2, "steps": 3, "step_ms": 0}'),  # unknown version
         ("noop", '{"steps": 3, "step_ms": 0}'),  # no version
-        ("ingest", '{"v": 1}'),  # type has no payload model yet
+        ("export", '{"v": 1}'),  # type has no payload model yet
         ("noop", '{"v": 1, "steps": 0, "step_ms": 0}'),  # below bounds
         ("noop", '{"v": 1, "steps": 21, "step_ms": 0}'),  # above bounds
         ("noop", '{"v": 1, "steps": 2, "step_ms": 5001}'),

@@ -29,6 +29,8 @@ repo/
                                     types.py (JobType, JobStatus, error codes), payloads.py (pydantic, per type+v),
                                     handlers.py (registry type -> handler), noop.py (local/testing only)
     app/config.py  app/db.py        settings (pydantic-settings, engine/.env); SQLAlchemy helpers
+    app/repository.py               all engine SQL for datasets, columns and analysis outputs (bound params)
+    app/jobs/ingest.py analyze.py   job handlers; analyze.analyse() is the pure pipeline (testable on a DataFrame)
     app/ingest/                     csv, excel, mysql loaders; header + type detection
     app/profile/                    profiler -> dataset_columns, data health
     app/clean/                      cleaning plan, executor, cleaning_logs

@@ -58,7 +58,9 @@ def process(
         if handler is None:
             raise JobFailed(ErrorCode.UNKNOWN_TYPE)
         handler(context, parse_payload(job.type, job.payload))
-        if not context.lease_lost.is_set() and queue.complete(engine, job.id, worker_id):
+        if context.completed or (
+            not context.lease_lost.is_set() and queue.complete(engine, job.id, worker_id)
+        ):
             log.info("job %s done", job.id)
         else:
             log.warning("job %s finished but lease was lost; result discarded", job.id)

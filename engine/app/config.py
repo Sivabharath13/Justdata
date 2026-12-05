@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     job_poll_min_ms: int = 500
     job_poll_max_ms: int = 5000
 
+    # Laravel's private disk; datasets.file_path is relative to it.
+    upload_root: Path = ENGINE_ROOT.parent / "web" / "storage" / "app" / "private"
+    max_rows: int = 1_000_000
+
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""
 

@@ -13,7 +13,7 @@ CREATE TABLE datasets (
   sheet_name VARCHAR(120) NULL, table_name VARCHAR(64) NULL,   -- ds_{id}, set by the engine
   row_count INT UNSIGNED DEFAULT 0, col_count INT UNSIGNED DEFAULT 0,
   status ENUM('uploaded','ingesting','ready','failed') DEFAULT 'uploaded',
-  health_score TINYINT UNSIGNED NULL, error TEXT NULL,
+  health_score TINYINT UNSIGNED NULL, health_issues JSON NULL, error TEXT NULL,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
   INDEX (user_id), INDEX (status),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);

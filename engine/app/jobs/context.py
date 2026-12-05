@@ -16,6 +16,8 @@ class JobContext:
     job: ClaimedJob
     worker_id: str
     lease_lost: threading.Event = field(default_factory=threading.Event)
+    # Set by handlers that call queue.complete() themselves to save results atomically.
+    completed: bool = False
 
     def report(self, progress: int, step: str) -> None:
         """Fenced progress write; raises LeaseLost if the job was reaped or cancelled."""
