@@ -1,0 +1,14 @@
+#!/bin/sh
+# Enable once per clone: git config core.hooksPath .githooks
+set -e
+ROOT="$(git rev-parse --show-toplevel)"
+export PATH="/Applications/XAMPP/xamppfiles/bin:$PATH"
+
+echo "pre-commit: pint"
+(cd "$ROOT/web" && ./vendor/bin/pint --test -q)
+echo "pre-commit: ruff + black"
+(cd "$ROOT/engine" && .venv/bin/ruff check -q . && .venv/bin/black --check -q .)
+echo "pre-commit: php artisan test"
+(cd "$ROOT/web" && php artisan test)
+echo "pre-commit: pytest"
+(cd "$ROOT/engine" && .venv/bin/pytest -q)

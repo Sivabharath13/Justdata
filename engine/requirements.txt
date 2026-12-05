@@ -1,0 +1,12 @@
+fastapi==0.165.2
+uvicorn==0.55.0
+sqlalchemy==2.1.10
+pymysql==1.2.4
+pandas==3.1.2
+numpy==2.4.6
+scipy==1.17.1
+statsmodels==0.15.0
+scikit-learn==1.9.1
+openpyxl==3.1.5
+pydantic-settings==2.16.4
+charset-normalizer==3.5.3

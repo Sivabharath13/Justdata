@@ -1,0 +1,32 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# PHP / Laravel
+web/vendor/
+web/node_modules/
+web/storage/*.key
+web/public/build/
+web/public/hot
+web/database/*.sqlite
+web/.phpunit.result.cache
+
+# Python
+engine/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Data and uploads
+uploads/
+*.csv
+*.xlsx
+*.xls
+!engine/tests/fixtures/**
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
