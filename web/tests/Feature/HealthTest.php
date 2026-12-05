@@ -26,9 +26,4 @@ class HealthTest extends TestCase
             ->assertOk()
             ->assertExactJson(['status' => 'ok', 'db' => false]);
     }
-
-    public function test_home_page_loads(): void
-    {
-        $this->get('/')->assertOk();
-    }
 }

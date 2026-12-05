@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 00:30 | M02 | feat
+What: register/login/logout, dashboard, guest redirect, rate limits, password rules, plan column, security headers
+Why: Phase 1 starts with accounts; every later route needs an owner
+Files: web/app/Http/{Controllers/Auth,Requests,Middleware/SecurityHeaders.php}, web/routes/web.php, web/resources/views/{layouts,pages}, web/public/{css,js}, 2 migrations
+Tests: artisan 37 passed | pytest 3 passed | live smoke on XAMPP OK | security-reviewer PASS
+Next: M03 job queue and live progress (architect for the PHP<->Python job contract first)
+Gotchas: Laravel 13 CSRF middleware is PreventRequestForgery (also trusts Sec-Fetch-Site: same-origin). utf8mb4_unicode_ci made 'àda@x' = 'ada@x' -> users.email is utf8mb4_bin. ViewErrorBag is an array after a 2nd request in tests: assert with assertSessionHasErrors([field => msg]) + freezeTime(). XAMPP bin has a Perl `head`.
+
 ## 2026-12-05 23:30 | M01 | chore
 What: created database justdata (utf8mb4) + user justdata_app in XAMPP MariaDB; ran default Laravel migrations
 Why: finish Phase 0 Definition of Done

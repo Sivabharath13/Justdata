@@ -1,0 +1,86 @@
+:root {
+    --color-bg: #f6f7f9;
+    --color-surface: #ffffff;
+    --color-text: #1b1f24;
+    --color-muted: #5f6b7a;
+    --color-border: #d9dee5;
+    --color-primary: #2557d6;
+    --color-primary-hover: #1d46ad;
+    --color-error: #b42318;
+    --radius: 8px;
+    --space: 1rem;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    line-height: 1.5;
+}
+
+a { color: var(--color-primary); }
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space);
+    padding: 0.75rem var(--space);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.brand { font-weight: 700; text-decoration: none; color: var(--color-text); }
+.topbar-nav { display: flex; align-items: center; gap: var(--space); }
+.topbar-nav form { margin: 0; }
+
+.page { max-width: 960px; margin: 0 auto; padding: calc(var(--space) * 1.5) var(--space); }
+
+.card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: calc(var(--space) * 1.5);
+}
+
+.auth-card { max-width: 420px; margin: 2rem auto; }
+.empty-state { text-align: center; }
+
+.muted { color: var(--color-muted); }
+.hint { margin: 0; font-size: 0.85rem; color: var(--color-muted); }
+.field-error { margin: 0; font-size: 0.9rem; color: var(--color-error); }
+
+.form { display: flex; flex-direction: column; gap: 0.5rem; margin: var(--space) 0; }
+.form label { font-weight: 600; margin-top: 0.5rem; }
+.form input {
+    padding: 0.6rem 0.75rem;
+    font: inherit;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+.form input:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+
+.button {
+    margin-top: var(--space);
+    padding: 0.65rem 1rem;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--color-primary);
+    border: 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+.button:hover { background: var(--color-primary-hover); }
+
+.button-quiet {
+    margin: 0;
+    padding: 0.35rem 0.75rem;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-border);
+}
+.button-quiet:hover { background: var(--color-bg); }

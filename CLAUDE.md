@@ -15,7 +15,7 @@ Users upload CSV/Excel or connect MySQL, ask a question in plain words, and get 
 - DEVLOG.md - add an entry after every change.
 
 ## Environment (macOS + XAMPP)
-- PHP is not on PATH: run `export PATH=/Applications/XAMPP/xamppfiles/bin:$PATH` first.
+- PHP is not on PATH: run `export PATH=/Applications/XAMPP/xamppfiles/bin:$PATH` first. That dir also has a Perl `head` that shadows /usr/bin/head - in scripts use /usr/bin/head or call php by full path.
 - Composer: `php ~/.local/bin/composer.phar ...`
 - MySQL: start it in XAMPP manager (manager-osx.app). Port 3306, app user `justdata_app`.
 
