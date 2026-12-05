@@ -31,8 +31,17 @@ class Settings(BaseSettings):
     upload_root: Path = ENGINE_ROOT.parent / "web" / "storage" / "app" / "private"
     max_rows: int = 1_000_000
 
+    # LLM brain over an OpenAI-compatible API. Empty key -> rule-based pipeline only.
+    llm_provider: str = "openrouter"  # openrouter | gemini
+    llm_base_url: str = ""  # optional override of the provider's URL
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""
+    llm_timeout_seconds: float = 90
+    llm_max_steps: int = 12
+
+    # Sandbox for LLM-written Python (separate process, no network, limits).
+    sandbox_timeout_seconds: int = 20
+    sandbox_memory_mb: int = 1024
 
     @property
     def is_dev(self) -> bool:

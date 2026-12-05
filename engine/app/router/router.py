@@ -100,7 +100,7 @@ def _fill_defaults(intent: Intent, columns: list[ColumnMeta], meta: dict[str, Co
         intent.date = dates[0] if dates else None
 
 
-def _check(method: str, intent: Intent, meta: dict[str, ColumnMeta], rows: int,
+def check_method(method: str, intent: Intent, meta: dict[str, ColumnMeta], rows: int,
            groups: int | None) -> tuple[bool, str]:  # fmt: skip
     """Can `method` run on this data? Returns (ok, reason)."""
     target = meta.get(intent.target) if intent.target else None
@@ -148,7 +148,7 @@ def _check(method: str, intent: Intent, meta: dict[str, ColumnMeta], rows: int,
     return True, ""
 
 
-def _params(method: str, intent: Intent, meta: dict[str, ColumnMeta]) -> dict[str, Any]:
+def method_params(method: str, intent: Intent, meta: dict[str, ColumnMeta]) -> dict[str, Any]:
     if method == "descriptive":
         target = intent.target if intent.target and is_numeric(meta[intent.target]) else None
         group = intent.group or (intent.target if intent.target and not target else None)
@@ -184,12 +184,12 @@ def build_plan(
     meta = {c.name: c for c in columns}
     _fill_defaults(intent, columns, meta)
     auto = _auto_method(intent, meta)
-    auto_ok, auto_reason = _check(auto, intent, meta, rows, group_count)
+    auto_ok, auto_reason = check_method(auto, intent, meta, rows, group_count)
     verdict, chosen, reason, alternative = "suitable", auto, "", None
 
     if intent.user_method and intent.user_method != auto:
         method = intent.user_method
-        ok, why = _check(method, intent, meta, rows, group_count)
+        ok, why = check_method(method, intent, meta, rows, group_count)
         if ok:
             chosen, reason = method, f"You asked for a {NAMES[method]}, and the data fits it."
             if method in ("welch_t_test", "anova") and auto == "group_comparison":
@@ -215,7 +215,7 @@ def build_plan(
     ]
     return Plan(
         goal=intent.goal, chosen_method=chosen, verdict=verdict, reason=reason.strip(),
-        params=_params(chosen, intent, meta), user_method=intent.user_method, alternative=alternative,
+        params=method_params(chosen, intent, meta), user_method=intent.user_method, alternative=alternative,
         target_column=intent.target or intent.text, columns_used=list(dict.fromkeys(used)),
         steps=["Profile the data (EDA)", "Clean the columns used", f"Run {NAMES[chosen]}",
                "Check assumptions", "Explain the result"],

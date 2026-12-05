@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 05:00 | M07/M20 | feat
+What: LLM brain - senior-analyst agent (user's system prompt) over OpenAI-compatible API (OpenRouter or Gemini). Tools: method_guide (knowledge), past_analyses (memory), validate_method, run_method (tested stats), run_sql (SELECT-only on in-memory SQLite copy), run_python (sandbox), make_chart, final_answer. Grounding check on its text. Rule pipeline is the fallback (no key / API error / bad answer).
+Why: user wants the LLM as the brain that uses tools, with code computing every number
+Files: engine/app/llm/{client,prompt,brief,tools,sql_tool,knowledge,agent}.py, engine/app/sandbox/{runner,bootstrap}.py, engine/app/methods/registry.py, analyze.py, repository.get_past_analyses, config + .env.example
+Tests: pytest 101 passed (scripted fake LLM: tool loop, validator, grounding drops invented numbers, PII hidden, SQL guard, sandbox blocks network/.env/shell/writes/loops)
+Next: clarifying question + plan approval pause (web), live test once LLM_API_KEY is set
+Gotchas: audit-hook `import` events do not fire for already-loaded modules - block the actions (socket.*, subprocess.*) not just imports. RLIMIT_AS is not enforced on macOS.
+
 ## 2026-12-06 03:30 | M04 | fix
 What: ingest sizes each multi-row INSERT from the widest row and @@max_allowed_packet instead of a fixed 1,000 rows
 Why: a 1,000-row reviews CSV built one INSERT over XAMPP's 1 MB packet limit; MySQL dropped the connection (job #4)

@@ -61,6 +61,9 @@ Risks: MariaDB vs SQLite differences (checked by db-marked engine tests and manu
 - [x] MVP: working copy only: duplicates, whitespace, missing in used columns; logged. Review + polish in fine-tune pass.
 ### M07 Intent understanding (question -> goal) [x]
 - [x] MVP: rule-based parser (no LLM key yet); LLM can replace parse_question behind Intent. Review + polish in fine-tune pass.
+- [x] LLM brain (senior-analyst agent, OpenRouter/Gemini): tools method_guide, past_analyses, validate_method, run_method, run_sql (SQLite copy), run_python (sandbox), make_chart, final_answer; grounding on its text; rule pipeline is the fallback.
+- [ ] Ask ONE clarifying question + plan approval pause (needs web UI; with M10).
+- [ ] Live check with a real key.
 ### M08 EDA + descriptive analysis [x]
 - [x] MVP: EDA, group breakdowns, trends. Review + polish in fine-tune pass.
 ### M09 Results UI (summary, tables, charts) [x]
@@ -89,7 +92,9 @@ Risks: MariaDB vs SQLite differences (checked by db-marked engine tests and manu
 ## Phase 4 - Connect and learn
 ### M18 MySQL connector (read-only) [ ]
 ### M19 RAG knowledge base [ ]
-### M20 Sandbox for custom code [ ]
+### M20 Sandbox for custom code [~]
+- [x] Local layer: separate process, empty env, rlimits, timeout, audit hook (no network/shell/secrets).
+- [ ] Production layer: container with no network (with M23).
 ### M21 History, follow-ups, teams [ ]
 
 ## Phase 5 - Platform and launch

@@ -39,9 +39,10 @@ repo/
     app/methods/                    eda, descriptive, hypothesis, regression, forecast, thematic, clustering
     app/charts/                     result -> ECharts JSON spec
     app/report/                     narrative + grounding check
-    app/llm/                        client, prompts/, JSON schemas
+    app/llm/                        LLM brain: client (OpenAI-compatible), prompt, brief (masked profile), tools, sql_tool, knowledge, agent loop
     app/rag/                        chunks, embeddings, retrieval
-    app/sandbox/                    run generated code in Docker (no network)
+    app/sandbox/                    runner.py + bootstrap.py: LLM code in a locked-down subprocess (Docker in prod)
+    app/methods/registry.py         method name -> function (shared by rules and LLM)
     app/mcp/                        MCP server (Phase 5)
     tests/  tests/fixtures/
 

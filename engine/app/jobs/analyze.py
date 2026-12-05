@@ -1,5 +1,6 @@
 """Analyze job: question -> intent -> plan (+ validator) -> clean -> EDA + method -> charts -> report."""
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -13,26 +14,15 @@ from app.jobs import queue
 from app.jobs.context import JobContext
 from app.jobs.payloads import AnalyzePayloadV1
 from app.jobs.types import ErrorCode, JobFailed, LeaseLost
-from app.methods.clustering import run_clustering
-from app.methods.descriptive import run_descriptive
+from app.llm.agent import run_agent
+from app.llm.client import LLMError, client_from_settings
 from app.methods.eda import run_eda
-from app.methods.forecast import run_forecast
-from app.methods.hypothesis import compare_categorical, compare_numeric
-from app.methods.regression import correlation, linear_regression, logistic_regression
-from app.methods.thematic import run_thematic
+from app.methods.registry import METHODS
 from app.report.narrative import build_report
-from app.repository import ColumnMeta, get_columns, get_dataset, save_analysis
+from app.repository import ColumnMeta, get_columns, get_dataset, get_past_analyses, save_analysis
 from app.router.router import build_plan
 
-Method = Callable[[pd.DataFrame, dict[str, Any]], dict[str, Any]]
-METHODS: dict[str, Method] = {
-    "descriptive": run_descriptive,
-    "group_comparison": compare_numeric, "welch_t_test": compare_numeric, "mann_whitney": compare_numeric,
-    "anova": compare_numeric, "kruskal_wallis": compare_numeric, "chi_square": compare_categorical,
-    "linear_regression": linear_regression, "logistic_regression": logistic_regression,
-    "pearson_correlation": correlation, "spearman_correlation": correlation,
-    "forecast": run_forecast, "kmeans_clustering": run_clustering, "thematic_analysis": run_thematic,
-}  # fmt: skip
+log = logging.getLogger(__name__)
 MAX_CHARTS = 4
 
 
@@ -91,6 +81,31 @@ def analyse(frame: pd.DataFrame, columns: list[ColumnMeta], question: str,
     }
 
 
+def _with_llm(context: JobContext, frame: pd.DataFrame, columns: list[ColumnMeta],
+              question: str) -> dict[str, Any] | None:  # fmt: skip
+    """LLM brain when configured; None means 'use the rule pipeline' (no key, or the LLM failed)."""
+    settings = get_settings()
+    client = client_from_settings(settings)
+    if client is None:
+        return None
+    job = context.job
+    history = get_past_analyses(context.engine, job.dataset_id or 0, job.user_id, job.id)
+    try:
+        return run_agent(client, frame, columns, question, context.report, history,
+                         settings.llm_max_steps,
+                         (settings.sandbox_timeout_seconds, settings.sandbox_memory_mb))  # fmt: skip
+    except LLMError as error:
+        log.warning("job %s: LLM brain unavailable (%s); using the rule pipeline", job.id, error)
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        log.warning(
+            "job %s: LLM answer unusable (%s); using the rule pipeline",
+            job.id,
+            type(error).__name__,
+        )
+    context.report(10, "Using the built-in rules")
+    return None
+
+
 def run_analyze(context: JobContext, _payload: AnalyzePayloadV1) -> None:
     settings = get_settings()
     engine = context.engine
@@ -107,8 +122,9 @@ def run_analyze(context: JobContext, _payload: AnalyzePayloadV1) -> None:
     if frame.empty:
         raise JobFailed(ErrorCode.ANALYSIS_FAILED, "The dataset has no rows to analyse.")
 
+    output = _with_llm(context, frame, columns, question)
     try:
-        output = analyse(frame, columns, question, context.report)
+        output = output or analyse(frame, columns, question, context.report)
     except (ValueError, KeyError, ZeroDivisionError) as error:
         raise JobFailed(ErrorCode.ANALYSIS_FAILED,
                         "This question could not be answered with this data. Try naming the columns.") from error  # fmt: skip

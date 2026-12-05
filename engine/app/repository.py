@@ -154,3 +154,22 @@ def save_analysis(connection: Connection, job_id: int, output: dict[str, Any]) -
             "grounded": report["grounding_passed"],
         },
     )  # fmt: skip
+
+
+def get_past_analyses(
+    engine: Engine, dataset_id: int, user_id: int, exclude_job: int, limit: int = 5
+) -> list[dict[str, Any]]:
+    """Memory for the LLM: earlier finished questions on this dataset by the same user."""
+    query = text(
+        "SELECT j.question, p.chosen_method, r.summary FROM analysis_jobs j"
+        " JOIN analysis_plans p ON p.job_id = j.id JOIN reports r ON r.job_id = j.id"
+        " WHERE j.dataset_id = :dataset AND j.user_id = :user AND j.id <> :job AND j.status = 'done'"
+        " ORDER BY j.id DESC LIMIT :limit"
+    )
+    params = {"dataset": dataset_id, "user": user_id, "job": exclude_job, "limit": limit}
+    with engine.connect() as connection:
+        rows = connection.execute(query, params).mappings().all()
+    return [
+        {"question": r["question"], "method": r["chosen_method"], "summary": r["summary"]}
+        for r in rows
+    ]
