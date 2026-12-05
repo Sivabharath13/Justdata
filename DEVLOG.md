@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 01:30 | M03 | feat
+What: analysis_jobs queue (ADR 001): JobService, AnalysisJobPolicy (404), GET /api/jobs/{id}, Python worker (SKIP LOCKED claim, fenced writes, heartbeat, reaper, SIGTERM), dev-only noop job + /dev/jobs page with job-progress.js
+Why: every analysis runs as a background job with live progress
+Files: web/app/{Enums,Services/JobService.php,Policies,Http/Resources}, web/routes/dev.php, engine/app/jobs/*, engine/app/worker.py
+Tests: artisan 65 passed | pytest 50 passed (incl. MariaDB justdata_test)
+Next: build the full product end-to-end (M04-M09 first), then fine-tune
+Gotchas: Model with $guarded=['*'] throws MassAssignmentException in tests (not silent). ruff S608 flags any SQL string building - keep SQL as constants. User asked to defer reviews/manual checks to a fine-tune pass.
+
 ## 2026-12-06 00:30 | M02 | feat
 What: register/login/logout, dashboard, guest redirect, rate limits, password rules, plan column, security headers
 Why: Phase 1 starts with accounts; every later route needs an owner

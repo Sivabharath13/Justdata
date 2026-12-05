@@ -5,10 +5,14 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENGINE_ROOT = Path(__file__).resolve().parent.parent
+DEV_ENVIRONMENTS = frozenset({"local", "testing"})
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENGINE_ROOT / ".env", extra="ignore")
+
+    # Defaults to production so dev-only job types (noop) are off unless .env says otherwise.
+    app_env: str = "production"
 
     db_host: str = "127.0.0.1"
     db_port: int = 3306
@@ -16,8 +20,19 @@ class Settings(BaseSettings):
     db_username: str = ""
     db_password: SecretStr = SecretStr("")
 
+    # Job queue (ADR 001)
+    job_lease_seconds: int = 120
+    job_heartbeat_seconds: int = 15
+    job_max_attempts: int = 3
+    job_poll_min_ms: int = 500
+    job_poll_max_ms: int = 5000
+
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""
+
+    @property
+    def is_dev(self) -> bool:
+        return self.app_env in DEV_ENVIRONMENTS
 
 
 @lru_cache

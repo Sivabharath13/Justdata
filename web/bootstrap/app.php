@@ -11,6 +11,11 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (Application $app): void {
+            if ($app->environment(['local', 'testing'])) {
+                require __DIR__.'/../routes/dev.php';
+            }
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('login'));

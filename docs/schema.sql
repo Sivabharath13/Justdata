@@ -29,15 +29,23 @@ CREATE TABLE dataset_columns (
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
   INDEX (dataset_id), FOREIGN KEY (dataset_id) REFERENCES datasets(id) ON DELETE CASCADE);
 
+-- ADR 001. Created in M03; FK on dataset_id added in M04 (datasets does not exist yet).
+-- type is VARCHAR (values enforced by PHP JobType / Python JobType enums; 'noop' local/testing only).
 CREATE TABLE analysis_jobs (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id BIGINT UNSIGNED NOT NULL, dataset_id BIGINT UNSIGNED NOT NULL,
-  type ENUM('ingest','analyze','export') NOT NULL, question TEXT NULL,
-  status ENUM('queued','running','awaiting_approval','done','failed') DEFAULT 'queued',
-  progress TINYINT UNSIGNED DEFAULT 0, current_step VARCHAR(60) NULL,
-  payload JSON NULL, error TEXT NULL, locked_by VARCHAR(60) NULL, locked_at TIMESTAMP NULL,
+  user_id BIGINT UNSIGNED NOT NULL, dataset_id BIGINT UNSIGNED NULL,
+  type VARCHAR(20) NOT NULL,                 -- ingest, analyze, export, noop
+  question TEXT NULL, payload JSON NULL,     -- payload {"v":1,...}, immutable after insert
+  status ENUM('queued','running','awaiting_approval','done','failed','cancelled')
+    NOT NULL DEFAULT 'queued',
+  progress TINYINT UNSIGNED NOT NULL DEFAULT 0, current_step VARCHAR(60) NULL,
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  locked_by VARCHAR(60) NULL, locked_at TIMESTAMP NULL,   -- lease, refreshed by heartbeat
+  started_at TIMESTAMP NULL, finished_at TIMESTAMP NULL,
+  error_code VARCHAR(40) NULL, error VARCHAR(500) NULL,   -- user-safe text only
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
-  INDEX (status, type), INDEX (user_id), INDEX (dataset_id));
+  INDEX (status, locked_at), INDEX (user_id, id), INDEX (dataset_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);
 
 CREATE TABLE analysis_plans (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

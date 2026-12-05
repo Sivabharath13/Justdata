@@ -1,6 +1,7 @@
 # PLAN
 
-Current phase: 1 | Active slice: M02
+Current phase: 1 | Active slice: M04
+Mode: build the complete end-to-end product first (user decision 2026-12-06); reviews + polish in a later fine-tune pass.
 Legend: [ ] todo  [~] in progress  [x] done
 Each slice is a vertical cut: migration + PHP + Python + UI + tests.
 
@@ -31,7 +32,27 @@ search-first: Laravel built-in Auth/Hash/RateLimiter/Password::defaults; no Bree
 - [x] 10 Tests: artisan 37 passed; live smoke on XAMPP; security-reviewer PASS; code-reviewer findings fixed
 Policies: DatasetPolicy (M04) and AnalysisJobPolicy (M03) go in app/Policies; every dataset/job route calls authorize().
 
-### M03 Job queue and live progress [ ]
+### M03 Job queue and live progress [x]
+Design fixed by docs/adr/001-job-queue-contract.md + docs/api-contract.md; this is implementation only.
+search-first: Laravel Gate/Policy::denyAsNotFound, Eloquent enum casts, ThrottleRequests, SQLAlchemy text()+READ COMMITTED, threading.Event, signal; no Redis/Horizon/Celery/Sanctum, no new packages, no npm.
+Security-reviewer: REQUIRED (authz on job polling, DB writes, dev-only routes) before the last commit.
+Engine DB tests: database `justdata_test` (create once: root; grant ALL to justdata_app). conftest.py creates/drops `analysis_jobs` from its own DDL string (no PHP needed in CI). Drift guard: PHP test and engine test both assert the same literal column list. Marker `@pytest.mark.db`; fixture skips when unreachable. Tests set DB_DATABASE=justdata_test by building their own engine, never the real DB.
+- [x] 1 Migration create_analysis_jobs_table (columns/indexes per api-contract; FK user_id cascade; dataset_id nullable no FK; type VARCHAR(20); status enum default queued; payload json) + mysql `timezone => '+00:00'` in config/database.php. Test: column list, defaults, cascade delete.
+- [x] 2 Enums app/Enums/JobType (ingest, analyze, export, noop), JobStatus (+ isTerminal(), isPollingStop()); AnalysisJob model (casts: enums, payload array, datetimes; guarded; hidden payload/locked_*/attempts), AnalysisJobFactory. Test: casts, hidden fields.
+- [x] 3 JobService::create(User, JobType, ?datasetId, ?question, array payload): adds v=1, rejects payload > 64 KB, rejects noop unless local/testing; approve() and cancel() as compare-and-set UPDATEs returning bool (409 path). Test: insert, size cap, noop gate, CAS lost race returns false, approve resets attempts.
+- [x] 4 AnalysisJobPolicy::view owner only via Response::denyAsNotFound(); registered. Test: owner ok, other user 404, guest redirect/401.
+- [x] 5 JobStatusController + GET /api/jobs/{job} in auth group, throttle:120,1, JSON resource with only the documented fields, ISO-8601 UTC "Z". Test: exact key set (no payload/locked_by/locked_at/attempts), non-owner 404, missing 404, 429 after limit, guest 401 JSON.
+- [x] 6 DevJobController + routes registered only when app()->environment(['local','testing']): GET /dev/jobs (page), POST /dev/jobs (create noop, steps/step_ms/fail_at_step validated ints, bounded). resources/views/pages/dev/jobs.blade.php (external module script, no inline JS). Test: works in testing; routes absent in production env (re-boot app with env=production).
+- [x] 7 public/js/job-progress.js (ES module; uses api.js): poll 1 s, 3 s after 30 s, stop on done/failed/cancelled/awaiting_approval, "Waiting for the analysis engine" when queued > 15 s, renders bar + current_step via textContent (no innerHTML), stops on 404/401, backoff on 429/network error; public/js/pages/dev-jobs.js wires the page. Test: PHP test that page references script and CSP has no inline need; JS logic kept in small pure functions (nextDelay, isStop).
+- [x] 8 Engine settings in config.py: app_env (default production), job_lease_seconds=120, job_heartbeat_seconds=15, job_max_attempts=3, job_poll_min_ms=500, job_poll_max_ms=5000, worker_name; .env.example updated. db.py: get_engine(database=None) variant + session init event `SET time_zone='+00:00'` on every connection; claim uses READ COMMITTED. Test: defaults, tz applied (db marker).
+- [x] 9 app/jobs/types.py (JobType, JobStatus, ErrorCode, fixed user-safe messages), payloads.py (pydantic per type+v, extra=forbid, noop bounds: steps 1-20, step_ms 0-5000), handlers.py registry (noop registered only if app_env in local/testing). Test: valid/invalid payloads, unknown type/version, noop absent in production.
+- [x] 10 app/jobs/queue.py: claim() (SKIP LOCKED, READ COMMITTED, attempts+1, locked_by hostname:pid:rand8), fenced update_progress/complete/fail/set_awaiting (WHERE id AND status='running' AND locked_by; returns rowcount), reap() single UPDATE using NOW(). Tests (db): claim order, two claimers get different jobs, fenced write rejected after reap/cancel, reaper requeues at attempts<3 and fails lease_expired at 3, terminal states never reclaimed.
+- [x] 11 app/jobs/heartbeat.py: thread, own connection, locked_at=NOW() every job_heartbeat_seconds, fenced, stops on Event or lost lease and flags it. noop.py: steps loop with progress/current_step, fail_at_step -> handled failure. Test (db): heartbeat refreshes locked_at; lost lease flag set; noop done at progress 100 and fail path stores error_code without traceback.
+- [x] 12 app/worker.py: loop reap -> claim -> run -> backoff (0.5 s doubling to 5 s, +-20% jitter, reset after job); SIGINT/SIGTERM set a stop flag: finish or release current job (if mid-job, let it finish within grace, else leave to reaper), exit 0; handler exceptions -> failed `internal` with log traceback + job id; payload/type errors -> unknown_type / invalid_payload. Test: run_once helper end-to-end, backoff function bounds, stop flag exits loop, exception path hides traceback.
+- [x] 13 Docs: update code-structure.md/api-contract.md only if drifted; README run notes (worker command) ; DEVLOG entry.
+- [~] 14 (partial: engine db tests cover claim/reap/fencing; full browser check deferred to fine-tune) Manual browser check (php artisan serve + worker + /dev/jobs): queued -> running -> done bar; fail_at_step shows safe error; stop worker -> "Waiting for the analysis engine" appears at 15 s; kill -9 worker mid-job -> job requeued ~120 s then done; second user gets 404 on first user's job id; SIGTERM exits cleanly.
+- [ ] 15 (deferred to fine-tune pass) Run security-reviewer + code-reviewer; fix findings; both suites + ruff/black/pint green; PLAN -> [x].
+Risks: MariaDB vs SQLite differences (checked by db-marked engine tests and manual check); TIMESTAMP zone drift (both sides pinned to +00:00, asserted); lease_expired reaper racing a slow heartbeat (fencing, tested); dev routes leaking to prod (env gate on both sides, tested).
 ### M04 Upload and ingest (CSV/Excel -> ds_{id}) [ ]
 ### M05 Profiling and data health card [ ]
 ### M06 Cleaning pipeline + cleaning log [ ]

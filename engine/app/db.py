@@ -1,14 +1,13 @@
 from functools import lru_cache
+from typing import Any
 
-from sqlalchemy import URL, Engine, create_engine, text
+from sqlalchemy import URL, Engine, create_engine, event, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 
 
-@lru_cache
-def get_engine() -> Engine:
-    settings = get_settings()
+def make_engine(settings: Settings) -> Engine:
     url = URL.create(
         "mysql+pymysql",
         username=settings.db_username,
@@ -18,7 +17,20 @@ def get_engine() -> Engine:
         database=settings.db_database,
         query={"charset": "utf8mb4"},
     )
-    return create_engine(url, pool_pre_ping=True, pool_recycle=3600)
+    engine = create_engine(url, pool_pre_ping=True, pool_recycle=3600)
+    event.listen(engine, "connect", _use_utc)
+    return engine
+
+
+# Laravel's connection is pinned to +00:00 too, so TIMESTAMP lease maths agrees (ADR 001 §4).
+def _use_utc(dbapi_connection: Any, _record: Any) -> None:
+    with dbapi_connection.cursor() as cursor:
+        cursor.execute("SET time_zone = '+00:00'")
+
+
+@lru_cache
+def get_engine() -> Engine:
+    return make_engine(get_settings())
 
 
 def database_is_reachable() -> bool:

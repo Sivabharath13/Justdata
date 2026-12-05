@@ -4,23 +4,30 @@ repo/
   CLAUDE.md  PLAN.md  DEVLOG.md
   .claude/   rules/common/  agents/  skills/
   .githooks/pre-commit              pint, ruff, black, both test suites (git config core.hooksPath .githooks)
-  docs/      code-structure.md  api-contract.md  schema.sql  adr/
+  docs/      code-structure.md  api-contract.md  schema.sql  adr/ (001 job queue contract)
   web/                              Laravel 13 app (PHP 8.5, XAMPP)
-    app/Http/Controllers/           Auth, Dataset, Analysis, Report
+    app/Http/Controllers/           Auth, Dataset, Analysis, Report, JobStatusController,
+                                    DevJobController (local/testing only: start noop job + demo page)
     app/Http/Requests/              FormRequest validation
     app/Services/                   UploadService, DatasetService, JobService, ExportService
+                                    (JobService = the only code that inserts/approves/cancels analysis_jobs)
+    app/Enums/                      JobType, JobStatus (backed enums; mirror engine/app/jobs/types.py)
     app/Models/                     User, Dataset, DatasetColumn, AnalysisJob, AnalysisPlan,
                                     AnalysisResult, Chart, Report, CleaningLog
-    app/Policies/                   DatasetPolicy, AnalysisJobPolicy (ownership)
+    app/Policies/                   DatasetPolicy, AnalysisJobPolicy (ownership, deny as 404)
     database/migrations/
-    resources/views/                layouts/, pages/ (upload, dataset, ask, results, history)
+    resources/views/                layouts/, pages/ (upload, dataset, ask, results, history, dev/jobs)
     public/css/app.css
-    public/js/                      api.js, charts.js, tables.js, pages/*.js
-    routes/web.php  routes/api.php  GET /health -> {"status":"ok","db":bool}
+    public/js/                      api.js, job-progress.js (polls /api/jobs/{id}), charts.js, tables.js, pages/*.js
+    routes/web.php                  GET /health -> {"status":"ok","db":bool};
+                                    GET /api/jobs/{job} (auth group, session; no routes/api.php, no Sanctum)
     tests/Feature/                  run on in-memory SQLite (phpunit.xml)
   engine/                           Python analysis service (.venv, Python 3.11)
-    app/main.py                     FastAPI: /health, internal endpoints
-    app/worker.py                   claims analysis_jobs and runs the pipeline
+    app/main.py                     FastAPI: /health, internal endpoints (not part of the job path)
+    app/worker.py                   entry point: python -m app.worker (loop: reap, claim, run, backoff)
+    app/jobs/                       queue.py (claim, fenced updates, reaper), heartbeat.py,
+                                    types.py (JobType, JobStatus, error codes), payloads.py (pydantic, per type+v),
+                                    handlers.py (registry type -> handler), noop.py (local/testing only)
     app/config.py  app/db.py        settings (pydantic-settings, engine/.env); SQLAlchemy helpers
     app/ingest/                     csv, excel, mysql loaders; header + type detection
     app/profile/                    profiler -> dataset_columns, data health
@@ -38,11 +45,12 @@ repo/
 
 ## Pipeline (one analysis)
 upload -> job(ingest) -> ds_{id} + profile -> user asks -> job(analyze) -> intent -> router + validator
--> plan saved (awaiting_approval) -> user approves -> clean -> method -> charts -> report + grounding
--> results saved (done) -> web polls status and renders
+-> plan saved (awaiting_approval) -> user approves (job re-queued) -> clean -> method -> charts
+-> report + grounding -> results saved (done) -> web polls status and renders
 
-## Job status values
-queued -> running -> awaiting_approval -> running -> done | failed
+## Job status values (ADR 001)
+queued -> running -> awaiting_approval -> queued (approved) -> running -> done | failed
+cancelled: from queued, awaiting_approval or running (PHP only). Laravel's `jobs` table is not used for engine work.
 
 ## Ports (local)
 web 8000 (artisan serve) | engine 8001 (uvicorn) | MySQL 3306 (XAMPP)
