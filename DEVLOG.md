@@ -2,6 +2,13 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 03:30 | M04 | fix
+What: ingest sizes each multi-row INSERT from the widest row and @@max_allowed_packet instead of a fixed 1,000 rows
+Why: a 1,000-row reviews CSV built one INSERT over XAMPP's 1 MB packet limit; MySQL dropped the connection (job #4)
+Files: engine/app/ingest/store.py, engine/tests/test_ingest.py
+Tests: pytest 81 passed | real file loaded into a throwaway table: 1,000 rows in batches of 62
+Gotchas: XAMPP MariaDB defaults max_allowed_packet to 1 MB; the real error is hidden behind SQLAlchemy's PendingRollbackError
+
 ## 2026-12-06 03:00 | M04-M16 | feat
 What: end-to-end MVP - upload CSV/Excel -> ingest job (ds_{id}) -> profile + health card -> ask a question -> rule-based intent -> method router/validator -> cleaning log -> method (descriptive, t-test/ANOVA/non-parametric, chi-square, linear/logistic regression, correlation, forecast, k-means, thematic) -> ECharts specs -> grounded report -> results page
 Why: user asked for the complete product end to end first, fine-tune later

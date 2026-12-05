@@ -19,6 +19,27 @@ def dataset_table(dataset_id: int) -> str:
     return f"ds_{int(dataset_id)}"
 
 
+def rows_per_insert(frame: pd.DataFrame, packet_bytes: int) -> int:
+    """Rows per multi-row INSERT so one statement stays under max_allowed_packet.
+
+    Sized from the widest row (UTF-8 bytes, x2 for escaping and SQL overhead) and
+    half the packet, so long text columns such as reviews cannot drop the connection.
+    """
+    if frame.empty:
+        return CHUNK_ROWS
+    as_text = frame.astype("string").fillna("")
+    widest = 0
+    for column in as_text.columns:
+        widest += int(as_text[column].map(lambda value: len(value.encode())).max())
+    row_bytes = 2 * widest + 8 * len(frame.columns) + 8
+    return max(1, min(CHUNK_ROWS, (packet_bytes // 2) // row_bytes))
+
+
+def _max_packet(engine: Engine) -> int:
+    with engine.connect() as connection:
+        return int(connection.execute(text("SELECT @@max_allowed_packet")).scalar_one())
+
+
 def write_dataset_table(
     engine: Engine, dataset_id: int, frame: pd.DataFrame, dtypes: dict[str, str]
 ) -> str:
@@ -31,7 +52,7 @@ def write_dataset_table(
         engine,
         index=False,
         if_exists="fail",
-        chunksize=CHUNK_ROWS,
+        chunksize=rows_per_insert(frame, _max_packet(engine)),
         method="multi",
         dtype={column: SQL_TYPES[dtypes[column]] for column in frame.columns},
     )
