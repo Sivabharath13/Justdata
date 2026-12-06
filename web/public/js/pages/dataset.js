@@ -1,6 +1,7 @@
-// Dataset page: follow the ingest job, tabs, suggestion chips fill the composer, confirm delete.
+// Dataset page: follow the ingest job, tabs, fix suggestions, suggestion chips fill the composer, confirm delete.
 import { watchJob } from '../job-progress.js';
 import { setupTabs } from '../tabs.js';
+import { setupQuality } from '../quality.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,6 +27,7 @@ if (card && card.dataset.jobId && card.dataset.status !== 'failed') {
 }
 
 setupTabs();
+setupQuality();
 
 const question = $('question');
 $('examples')?.addEventListener('click', (event) => {

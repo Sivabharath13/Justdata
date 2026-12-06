@@ -1,6 +1,6 @@
 # PLAN
 
-Current phase: 2 | Active slice: M10 (plan approval card)
+Current phase: 6 | Active slice: M24 (AI data quality recommendations; M10 approval card paused, user decision 2026-12-06)
 Mode: build the complete end-to-end product first (user decision 2026-12-06); reviews + polish in a later fine-tune pass.
 Legend: [ ] todo  [~] in progress  [x] done
 Each slice is a vertical cut: migration + PHP + Python + UI + tests.
@@ -107,3 +107,38 @@ Carried over from M02 security review:
 - [ ] trustProxies(at: [exact LB CIDRs]) when behind a load balancer - never '*'
 - [ ] SESSION_SECURE_COOKIE=true in production (HTTPS)
 - [ ] Decide on register enumeration ("email taken" message) - accepted for MVP
+
+## Phase 6 - Product enhancements
+These are two new planned features added on 2026-12-06. Build them after the current active slices; keep the existing profiling, cleaning, analysis history, and report architecture.
+
+### M24 AI data quality recommendations [~]
+Goal: turn the existing M05 profiling and M06 cleaning results into clear, actionable recommendations that users can review and apply.
+Design: approved fixes are stored as data and replayed on the in-memory working copy in every analyze job (user decision 2026-12-06); ds_{id} is never written. Branch feat/M24-quality-recommendations (6 commits, not merged).
+- [x] Reuse the existing data profiler to identify missing values, duplicate rows, likely incorrect data types, and potential outliers; do not duplicate profiling logic. (profiler stores missing count + numeric share; engine/app/quality/recommend.py reads only the profile)
+- [x] Generate plain-language recommendations with evidence (affected column, issue count, and suggested action); use the existing LLM integration for wording where enabled and deterministic rules as the fallback. (wording.py: one call at ingest/re-check, grounded, per-item fallback)
+- [~] Show recommendations in the dataset workspace, with an explanation and an explicit user action to apply or dismiss each supported recommendation. (Fix suggestions tab with Apply / Dismiss / Undo / Re-check works; open: shared throttle counter makes Re-check/Apply 429 while jobs are polled; dismissing duplicates is misleading because M06 always drops them)
+- [x] Apply approved changes only to the existing working copy, never overwrite the original uploaded dataset; record every applied action in the cleaning log. (approved_<action> entries with real row counts; live: CHECKSUM TABLE ds_5 identical before/after)
+- [~] Validate recommendations and actions against the dataset schema and supported cleaning operations; do not automatically change values without user approval. (done: PHP option must be a stored key, engine whitelist + params + column/dtype check, pending never replayed; open: replay order of fill vs drop rows depends on column names, replay does not check action vs issue type)
+- [~] Add engine and Laravel tests for detection, recommendation output, apply/dismiss flows, cleaning-log entries, and preservation of the original dataset. (done: pytest 163, artisan 106, node 4; open: no run_ingest/run_analyze test with fixes, preservation not tested through a full analyze job, no cross-route throttle, JobType mirror or CSP test)
+- [~] Update docs and DEVLOG.md; run the relevant test suites, lint/format checks, and security review for dataset-changing routes. (done: api-contract, code-structure, schema.sql, DEVLOG, suites + ruff/black/pint green; open: security-reviewer and code-reviewer not run)
+Open review findings (2026-12-06, details in DEVLOG):
+- [ ] Per-route rate limits (named limiters or prefix) + test across routes
+- [ ] Suggestion-building errors must not fail the upload
+- [ ] Lock rows in save_recommendations; make the re-check dedupe atomic
+- [ ] Replay drop_missing_rows before fill_missing
+- [ ] Duplicates suggestion: honest wording, or let dismiss keep duplicates
+- [ ] Re-measure all columns after row-removing fixes; no "Unknown" fill for bool columns; mixed-type columns get numeric fill options (today only text fills, numeric fill works only after "convert to numbers")
+- [ ] Clear message when approved fixes leave no rows; JS Re-check/stale-id messages; Overview count update
+- [ ] Remove unused code (GET index if not needed, touched.add(""), ORDER BY id, check_key cut, _order)
+- [ ] Missing tests: ingest/analyze with fixes, engine DDL drift guard, JobType mirror, CSP
+- [ ] security-reviewer + code-reviewer; fix findings; merge
+
+### M25 Analysis comparison [ ]
+Goal: let users compare two saved analysis reports and understand how their results differ.
+- [ ] Allow users to select two analysis reports belonging to datasets and accounts they are authorized to access.
+- [ ] Build a comparison view for compatible KPIs and statistical results; clearly identify metrics that cannot be compared because their definitions, units, or source data differ.
+- [ ] Display side-by-side values, absolute differences, and percentage changes only when the calculation is valid (handle zero or missing baselines safely).
+- [ ] Compare relevant charts where their data structures and axes are compatible; otherwise explain why a chart comparison is unavailable.
+- [ ] Use the existing LLM integration to explain grounded differences, while calculating all values in Python and verifying every numeric claim against computed results; provide a rules-based explanation fallback.
+- [ ] Add tests for authorization, compatible and incompatible metrics, percentage-change edge cases, chart eligibility, and grounded explanations.
+- [ ] Update docs and DEVLOG.md; run the relevant test suites, lint/format checks, and security review.

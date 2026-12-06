@@ -66,6 +66,7 @@ Versioned per type; unknown type or version -> failed `unknown_type` / `invalid_
 { "v": 1 }                                                                  // ingest (M04 adds fields)
 { "v": 1, "options": { "require_approval": true, "language": "en" } }       // analyze
 { "v": 1, "format": "pdf" }                                                 // export (M17)
+{ "v": 1 }                                                                  // quality (M24 re-check)
 ```
 `noop` exists only when APP_ENV is local/testing on both sides. Secrets (e.g. M18 connection
 credentials) are never put in payload; reference them by id. Dataset tables are always `ds_{int}`
@@ -91,6 +92,36 @@ Defined in routes/web.php inside the `auth` group (session cookie, no Sanctum), 
 Never exposed: payload, locked_by, locked_at, attempts. Browser polls every 1 s, every 3 s after
 30 s; stops on done, failed, cancelled or awaiting_approval. If queued for more than 15 s, the UI
 shows "Waiting for the analysis engine".
+
+## Data quality recommendations (M24)
+Table `data_quality_recommendations` (docs/schema.sql). The engine writes rows at ingest and in the
+`quality` job, in the same transaction as the profile. A re-check replaces pending rows and keeps
+applied/dismissed ones (it refreshes only their wording and evidence). PHP writes only the
+decision: status, chosen_option, decided_at, decided_by. Applied rows are replayed on the
+in-memory working copy at the start of every analyze job, in the fixed order convert_to_number ->
+drop_duplicate_rows -> drop_column -> fill_missing / drop_missing_rows -> cap_outliers. ds_{id}
+is never written. Each replayed fix is logged in that job's cleaning_logs as `approved_<action>`
+with its real row count, or as `approved_fix_skipped` when it no longer fits the data.
+
+All routes are in the `auth` group. `DatasetPolicy::view` applies (non-owner -> 404).
+- `GET /api/datasets/{dataset}/recommendations` (throttle 60/min) -> `{"data": [rec, ...]}`
+- `PATCH /api/datasets/{dataset}/recommendations/{recommendation}` (throttle 60/min, scopeBindings:
+  a recommendation of another dataset -> 404).
+  - Body: `{"decision": "apply|dismiss|reset", "option": "<key>"}`. `option` is required for apply and
+    must be one of the stored option keys.
+  - Responses: 200 rec; 409 when the status changed meanwhile (apply/dismiss need pending, reset
+    needs applied/dismissed); 422 when invalid, or when applying an information-only note.
+- `POST /api/datasets/{dataset}/quality-checks` (throttle 10/min) -> 202 `{"job_id": n}`. Returns the
+  active queued/running quality job if there is one. 422 if the dataset is not ready.
+```json
+{ "id": 4, "issue_type": "missing", "column_name": "price", "severity": "low",
+  "title": "Missing values in price", "explanation": "...",
+  "evidence": { "count": 8, "pct": 18.6, "rows": 43, "estimated": false },
+  "options": [ { "key": "fill_median", "label": "Fill with the median" } ],
+  "suggested_option": "fill_median", "chosen_option": null, "worded_by": "rules",
+  "status": "pending", "decided_at": null }
+```
+Options expose only key + label; action and params stay server-side.
 
 ## Standard method result (every app/methods/* function) - draft
 ```json

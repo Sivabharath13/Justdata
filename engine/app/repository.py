@@ -1,7 +1,7 @@
 """SQL for datasets and analysis outputs. Static statements with bound params only."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import Connection, Engine, text
@@ -18,6 +18,7 @@ class DatasetRow:
     source_type: str
     file_path: str | None
     status: str
+    sheet_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -30,13 +31,23 @@ class ColumnMeta:
     missing_pct: float
 
 
+@dataclass(frozen=True)
+class AppliedStep:
+    """One user-approved data quality fix: the chosen option of an applied recommendation."""
+
+    action: str
+    column: str | None
+    params: dict[str, Any] = field(default_factory=dict)
+
+
 def _json(value: Any) -> str:
     return json.dumps(to_jsonable(value), ensure_ascii=False)
 
 
 def get_dataset(engine: Engine, dataset_id: int) -> DatasetRow | None:
     sql = text(
-        "SELECT id, user_id, name, source_type, file_path, status FROM datasets WHERE id = :id"
+        "SELECT id, user_id, name, source_type, file_path, status, sheet_name FROM datasets"
+        " WHERE id = :id"
     )
     with engine.connect() as connection:
         row = connection.execute(sql, {"id": dataset_id}).mappings().first()
@@ -174,3 +185,68 @@ def get_past_analyses(
         {"question": r["question"], "method": r["chosen_method"], "summary": r["summary"]}
         for r in rows
     ]
+
+
+def get_applied_steps(engine: Engine, dataset_id: int) -> list[AppliedStep]:
+    """Approved fixes for one dataset. A chosen option that is not in the stored list replays as
+    an unknown action, so the replay skips and logs it instead of guessing."""
+    sql = text(
+        "SELECT column_name, options, chosen_option FROM data_quality_recommendations"
+        " WHERE dataset_id = :id AND status = 'applied' ORDER BY id"
+    )
+    with engine.connect() as connection:
+        rows = connection.execute(sql, {"id": dataset_id}).mappings().all()
+    steps = []
+    for row in rows:
+        options = json.loads(row["options"] or "[]")
+        chosen = next((o for o in options if o.get("key") == row["chosen_option"]), None)
+        steps.append(
+            AppliedStep(chosen["action"], row["column_name"], chosen.get("params") or {})
+            if chosen
+            else AppliedStep("unknown", row["column_name"])
+        )
+    return steps
+
+
+def save_recommendations(
+    connection: Connection, dataset_id: int, recommendations: list[dict[str, Any]]
+) -> None:
+    """Replace pending recommendations; keep the user's applied/dismissed decisions (only their
+    evidence and wording are refreshed, never their options)."""
+    decided = set(
+        connection.execute(
+            text(
+                "SELECT check_key FROM data_quality_recommendations"
+                " WHERE dataset_id = :id AND status <> 'pending'"
+            ),
+            {"id": dataset_id},
+        ).scalars()
+    )
+    connection.execute(
+        text(
+            "DELETE FROM data_quality_recommendations WHERE dataset_id = :id AND status = 'pending'"
+        ),
+        {"id": dataset_id},
+    )
+    refresh = text(
+        "UPDATE data_quality_recommendations SET severity = :severity, title = :title,"
+        " explanation = :explanation, evidence = :evidence, worded_by = :worded_by,"
+        " updated_at = NOW() WHERE dataset_id = :dataset_id AND check_key = :check_key"
+    )
+    insert = text(
+        "INSERT INTO data_quality_recommendations (dataset_id, check_key, issue_type, column_name,"
+        " severity, title, explanation, evidence, options, suggested_option, worded_by, status,"
+        " created_at, updated_at) VALUES (:dataset_id, :check_key, :issue_type, :column_name,"
+        " :severity, :title, :explanation, :evidence, :options, :suggested_option, :worded_by,"
+        " 'pending', NOW(), NOW())"
+    )
+    for rec in recommendations:
+        values = {
+            "dataset_id": dataset_id, "check_key": rec["check_key"][:220],
+            "issue_type": rec["issue_type"], "column_name": rec["column"],
+            "severity": rec["severity"], "title": rec["title"][:190],
+            "explanation": rec["explanation"], "evidence": _json(rec["evidence"]),
+            "options": _json(rec["options"]), "suggested_option": rec["suggested"],
+            "worded_by": rec["worded_by"],
+        }  # fmt: skip
+        connection.execute(refresh if values["check_key"] in decided else insert, values)

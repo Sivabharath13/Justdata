@@ -84,6 +84,22 @@ CREATE TABLE reports (
   pdf_path VARCHAR(255) NULL, xlsx_path VARCHAR(255) NULL,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL, INDEX (job_id));
 
+CREATE TABLE data_quality_recommendations (  -- M24: engine writes; PHP records the decision only
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  dataset_id BIGINT UNSIGNED NOT NULL,         -- FK datasets, cascade
+  check_key VARCHAR(220) NOT NULL,             -- e.g. missing:age; stable across re-checks
+  issue_type VARCHAR(30) NOT NULL, column_name VARCHAR(190) NULL,
+  severity ENUM('high','medium','low') NOT NULL,
+  title VARCHAR(190) NOT NULL, explanation TEXT NOT NULL,
+  evidence JSON NOT NULL,                      -- {count, pct, rows, estimated}, code-computed
+  options JSON NOT NULL,                       -- [{key, label, action, params}], server-generated
+  suggested_option VARCHAR(40) NULL, chosen_option VARCHAR(40) NULL,
+  worded_by VARCHAR(20) NOT NULL DEFAULT 'rules',  -- rules | ai
+  status ENUM('pending','applied','dismissed') NOT NULL DEFAULT 'pending',
+  decided_at TIMESTAMP NULL, decided_by BIGINT UNSIGNED NULL,  -- FK users, null on delete
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  UNIQUE (dataset_id, check_key), INDEX (dataset_id, status));
+
 CREATE TABLE user_llm_settings (             -- Settings page: the analyst brain per user
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id BIGINT UNSIGNED NOT NULL UNIQUE, enabled BOOLEAN DEFAULT TRUE,

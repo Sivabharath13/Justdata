@@ -3,6 +3,8 @@
 import logging
 from pathlib import Path
 
+from sqlalchemy import Connection
+
 from app.config import get_settings
 from app.ingest.columns import clean_names
 from app.ingest.loader import load_file
@@ -11,9 +13,10 @@ from app.ingest.types import infer_types
 from app.jobs import queue
 from app.jobs.context import JobContext
 from app.jobs.payloads import IngestPayloadV1
+from app.jobs.quality import recommendations_for
 from app.jobs.types import ErrorCode, JobFailed, LeaseLost
 from app.profile.profiler import profile_dataframe
-from app.repository import get_dataset, save_profile, set_dataset_status
+from app.repository import get_dataset, save_profile, save_recommendations, set_dataset_status
 
 log = logging.getLogger(__name__)
 
@@ -53,6 +56,9 @@ def run_ingest(context: JobContext, _payload: IngestPayloadV1) -> None:
 
         context.report(80, "Checking data quality")
         profile = profile_dataframe(typed, loaded.original_columns, dtypes, numeric_shares)
+
+        context.report(90, "Writing suggested fixes")
+        recommendations = recommendations_for(context, profile)
     except JobFailed as failure:
         set_dataset_status(engine, dataset.id, "failed", failure.message)
         raise
@@ -60,11 +66,11 @@ def run_ingest(context: JobContext, _payload: IngestPayloadV1) -> None:
         set_dataset_status(engine, dataset.id, "failed", "We could not read this file.")
         raise
 
-    # Profile + dataset 'ready' + job 'done' commit together.
-    if not queue.complete(
-        engine, context.job.id, context.worker_id,
-        write=lambda connection: save_profile(connection, dataset.id, table, len(typed),
-                                              loaded.sheet_name, profile),
-    ):  # fmt: skip
+    # Profile + recommendations + dataset 'ready' + job 'done' commit together.
+    def write(connection: Connection) -> None:
+        save_profile(connection, dataset.id, table, len(typed), loaded.sheet_name, profile)
+        save_recommendations(connection, dataset.id, recommendations)
+
+    if not queue.complete(engine, context.job.id, context.worker_id, write=write):
         raise LeaseLost
     context.completed = True

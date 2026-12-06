@@ -41,11 +41,16 @@ class AnalyzePayloadV1(Payload):
     options: AnalyzeOptions = AnalyzeOptions()
 
 
+class QualityPayloadV1(Payload):
+    v: Literal[1]
+
+
 # Export (M17) is added when its slice lands.
 PAYLOAD_MODELS: dict[tuple[str, int], type[Payload]] = {
     (JobType.NOOP, 1): NoopPayloadV1,
     (JobType.INGEST, 1): IngestPayloadV1,
     (JobType.ANALYZE, 1): AnalyzePayloadV1,
+    (JobType.QUALITY, 1): QualityPayloadV1,
 }
 
 

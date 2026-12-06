@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\RecommendationStatus;
 use App\Http\Requests\UploadDatasetRequest;
+use App\Models\DataQualityRecommendation;
 use App\Models\Dataset;
 use App\Services\DatasetService;
 use Illuminate\Http\RedirectResponse;
@@ -25,11 +27,16 @@ class DatasetController extends Controller
     public function show(Dataset $dataset): View
     {
         Gate::authorize('view', $dataset);
-        $dataset->load(['columns', 'latestIngestJob']);
+        $dataset->load(['columns', 'latestIngestJob', 'latestQualityJob', 'recommendations']);
 
         return view('pages.datasets.show', [
             'dataset' => $dataset,
             'preview' => $this->datasets->preview($dataset),
+            'recommendations' => $dataset->recommendations->sortBy(fn (DataQualityRecommendation $rec) => [
+                $rec->status === RecommendationStatus::Pending ? 0 : 1,
+                DataQualityRecommendation::SEVERITY_ORDER[$rec->severity] ?? 9,
+                $rec->id,
+            ])->values(),
             'analyses' => $dataset->jobs()->where('type', 'analyze')->latest('id')->limit(10)->get(),
         ]);
     }

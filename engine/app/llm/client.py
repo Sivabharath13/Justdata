@@ -60,14 +60,14 @@ class OpenAICompatibleClient:
     max_tokens: int = 4096
 
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
-        body = {
+        body: dict[str, Any] = {
             "model": self.model,
             "messages": messages,
-            "tools": tools,
-            "tool_choice": "auto",
             "temperature": 0.2,
             "max_tokens": self.max_tokens,
         }
+        if tools:  # providers reject tool_choice without tools (plain text calls send none)
+            body |= {"tools": tools, "tool_choice": "auto"}
         request = urllib.request.Request(  # noqa: S310 - https enforced in client_from_settings
             f"{self.base_url}/chat/completions",
             data=json.dumps(body).encode(),

@@ -19,8 +19,16 @@ from app.llm.client import LLMError
 from app.llm.user_settings import client_for_user, load_user_llm
 from app.methods.eda import run_eda
 from app.methods.registry import METHODS
+from app.quality.operations import apply_steps
 from app.report.narrative import build_report
-from app.repository import ColumnMeta, get_columns, get_dataset, get_past_analyses, save_analysis
+from app.repository import (
+    ColumnMeta,
+    get_applied_steps,
+    get_columns,
+    get_dataset,
+    get_past_analyses,
+    save_analysis,
+)
 from app.router.router import build_plan
 
 log = logging.getLogger(__name__)
@@ -122,6 +130,8 @@ def run_analyze(context: JobContext, _payload: AnalyzePayloadV1) -> None:
     context.report(5, "Loading your data")
     columns = get_columns(engine, dataset.id)
     frame = restore_types(read_dataset_table(engine, dataset.id, settings.max_rows), columns)
+    # The user's approved fixes (M24) shape the in-memory working copy; ds_{id} is only read.
+    frame, columns, fixes = apply_steps(frame, get_applied_steps(engine, dataset.id), columns)
     if frame.empty:
         raise JobFailed(ErrorCode.ANALYSIS_FAILED, "The dataset has no rows to analyse.")
 
@@ -129,6 +139,7 @@ def run_analyze(context: JobContext, _payload: AnalyzePayloadV1) -> None:
     try:
         output = output or analyse(frame, columns, question, context.report)
         output["report"]["answered_by"] = answered_by
+        output["cleaning"] = fixes + output["cleaning"]
     except (ValueError, KeyError, ZeroDivisionError) as error:
         raise JobFailed(ErrorCode.ANALYSIS_FAILED,
                         "This question could not be answered with this data. Try naming the columns.") from error  # fmt: skip

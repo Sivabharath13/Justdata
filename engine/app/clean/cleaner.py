@@ -4,6 +4,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.quality.operations import drop_duplicate_rows
+
 
 def clean_for_analysis(
     frame: pd.DataFrame, columns_used: list[str]
@@ -12,11 +14,8 @@ def clean_for_analysis(
         "action": "load", "rows_affected": len(frame),
         "detail": "Loaded a working copy; the uploaded data stays unchanged.",
     }]  # fmt: skip
-    data = frame.copy()
-
-    duplicates = int(data.duplicated().sum())
+    data, duplicates = drop_duplicate_rows(frame.copy())
     if duplicates:
-        data = data.drop_duplicates()
         log.append({"action": "drop_duplicate_rows", "rows_affected": duplicates,
                     "detail": "Removed rows that were exact copies of another row."})  # fmt: skip
 

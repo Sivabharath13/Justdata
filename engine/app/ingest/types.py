@@ -10,7 +10,7 @@ BOOL_VALUES = {"true": True, "false": False}
 CURRENCY_CHARS = r"[$€£₹¥,\s]"
 
 
-def _to_numeric(series: pd.Series) -> pd.Series:
+def to_numeric(series: pd.Series) -> pd.Series:
     if pd.api.types.is_numeric_dtype(series):
         return pd.to_numeric(series, errors="coerce")
     text = series.astype("string").str.strip()
@@ -59,7 +59,7 @@ def infer_column(series: pd.Series) -> tuple[pd.Series, str, float]:
             1.0,
         )
 
-    numbers = _to_numeric(series)
+    numbers = to_numeric(series)
     numeric_share = _share(numbers, series)
     if numeric_share >= TYPE_THRESHOLD:
         whole = numbers.dropna()
