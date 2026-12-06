@@ -111,15 +111,17 @@ Carried over from M02 security review:
 ## Phase 6 - Product enhancements
 These are two new planned features added on 2026-12-06. Build them after the current active slices; keep the existing profiling, cleaning, analysis history, and report architecture.
 
-### M24 AI data quality recommendations [ ]
+### M24 AI data quality recommendations [~]
 Goal: turn the existing M05 profiling and M06 cleaning results into clear, actionable recommendations that users can review and apply.
-- [ ] Reuse the existing data profiler to identify missing values, duplicate rows, likely incorrect data types, and potential outliers; do not duplicate profiling logic.
-- [ ] Generate plain-language recommendations with evidence (affected column, issue count, and suggested action); use the existing LLM integration for wording where enabled and deterministic rules as the fallback.
-- [ ] Show recommendations in the dataset workspace, with an explanation and an explicit user action to apply or dismiss each supported recommendation.
-- [ ] Apply approved changes only to the existing working copy, never overwrite the original uploaded dataset; record every applied action in the cleaning log.
-- [ ] Validate recommendations and actions against the dataset schema and supported cleaning operations; do not automatically change values without user approval.
-- [ ] Add engine and Laravel tests for detection, recommendation output, apply/dismiss flows, cleaning-log entries, and preservation of the original dataset.
-- [ ] Update docs and DEVLOG.md; run the relevant test suites, lint/format checks, and security review for dataset-changing routes.
+Design: approved fixes are stored as data and replayed on the in-memory working copy in every analyze job (user decision 2026-12-06); ds_{id} is never written. Branch feat/M24-quality-recommendations.
+- [x] Reuse the existing data profiler to identify missing values, duplicate rows, likely incorrect data types, and potential outliers; do not duplicate profiling logic. (profiler stores missing count + numeric share; engine/app/quality/recommend.py reads only the profile)
+- [x] Generate plain-language recommendations with evidence (affected column, issue count, and suggested action); use the existing LLM integration for wording where enabled and deterministic rules as the fallback. (wording.py: one call at ingest/re-check, grounded, per-item fallback)
+- [x] Show recommendations in the dataset workspace, with an explanation and an explicit user action to apply or dismiss each supported recommendation. ("Fix suggestions" tab: Apply / Dismiss / Undo / Re-check)
+- [x] Apply approved changes only to the existing working copy, never overwrite the original uploaded dataset; record every applied action in the cleaning log. (approved_<action> entries with real row counts in each analysis)
+- [x] Validate recommendations and actions against the dataset schema and supported cleaning operations; do not automatically change values without user approval. (PHP: option must be a stored key; engine: whitelist + pydantic params + column/dtype check, skip + log)
+- [x] Add engine and Laravel tests for detection, recommendation output, apply/dismiss flows, cleaning-log entries, and preservation of the original dataset. (pytest 163, artisan 106, node 4; live check 2026-12-06: checksum of ds_{id} unchanged)
+- [~] Update docs and DEVLOG.md; run the relevant test suites, lint/format checks, and security review for dataset-changing routes. (docs, DEVLOG, suites, lint done; security-reviewer + code-reviewer deferred to the fine-tune pass)
+Follow-ups: a missing-values suggestion on a mixed-type column offers text fills (a numeric fill only works after "convert to numbers"); pending ids change on re-check, so a stale open page gets a generic error.
 
 ### M25 Analysis comparison [ ]
 Goal: let users compare two saved analysis reports and understand how their results differ.

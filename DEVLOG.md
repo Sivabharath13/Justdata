@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 12:45 | M24 | docs
+What: api-contract (recommendation routes, quality payload, replay order), code-structure (app/quality, quality job, quality.js, tests/js), PLAN M24 checkboxes; live end-to-end check on XAMPP
+Why: close M24 build items; reviews wait for the fine-tune pass (user preference)
+Files: docs/api-contract.md, docs/code-structure.md, PLAN.md
+Tests: live: messy CSV (43 rows) -> 8 suggestions; applied 4, dismissed 1, undo 1; 409 + 422 paths; analysis log shows approved_* fixes with real counts; CHECKSUM TABLE ds_5 identical before/after; re-check kept all 5 decisions
+Next: security-reviewer + code-reviewer on the branch (fine-tune pass), then merge; M25 analysis comparison
+Gotchas: restart the worker after engine changes - a long-running worker keeps the old code and would reject `quality` jobs
+
 ## 2026-12-06 12:20 | M24 | feat
 What: "Fix suggestions" tab in the dataset workspace (severity, evidence, option radios, Apply / Dismiss / Undo, Re-check with live progress) + JSON API: list, decide (CAS, 409 on race), re-check (one active quality job per dataset); JobType::Quality
 Why: users review and approve each fix explicitly; only a decision + option key is sent, actions/params stay server-side
