@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 11:10 | M24 | feat
+What: optional AI wording for recommendations - one LLM call rewrites titles/explanations only; numbers must pass grounding_check; personal-data notes and names that masking changes are never sent; any failure keeps the rules wording per item
+Why: M24 "use the existing LLM integration for wording where enabled, rules as the fallback"
+Files: engine/app/quality/wording.py (new), app/llm/client.py (no tools/tool_choice on plain calls), tests/quality/test_wording.py
+Tests: pytest 160 passed | ruff + black clean
+Next: generate recommendations in the ingest job and a new quality (re-check) job
+Gotchas: OpenAI-compatible APIs reject tool_choice when no tools are sent - the client now omits both for plain calls
+
 ## 2026-12-06 10:40 | M24 | feat
 What: whitelisted fix operations (fill missing, drop rows/column, drop duplicates, convert to number, cap outliers) replayed in a fixed order on the in-memory working copy in every analyze job; steps that no longer fit are skipped and logged; data_quality_recommendations table + repository save/load
 Why: M24 "recipe" working copy (user decision): approved fixes shape analyses, ds_{id} is only read
