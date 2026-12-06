@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 10:00 | M24 | feat
+What: data quality recommendation rules (duplicates, missing, mixed types, outliers, constant, personal data) built only from the stored profile; profiler now also stores per-column missing count, numeric share and the sample size
+Why: M24 step 1 - turn M05 profile facts into structured recommendations with evidence and fixed options
+Files: engine/app/quality/recommend.py (new), app/profile/profiler.py, tests/quality/test_recommend.py
+Tests: pytest 127 passed | ruff + black clean
+Next: whitelisted fix operations + replay of approved fixes in the analyze job
+Gotchas: evenly spaced integer test columns are profiled as a running-number id and get no value fixes - use irregular values in fixtures
+
 ## 2026-12-06 08:30 | M15/M21 | fix
 What: themes question on BA reviews gave countries/months: rules read the `name` column, ignored "positive", and kept scraped bylines/form fields. Now: review-like text column, positive/negative focus (recommend yes/no or rating), phrases + score gaps vs the rest, boilerplate/leak removal ("Recommendedyes"). LLM: provider error text shown (key-free), max_tokens sent, dict/list python results become tables, retired model suggestions replaced, answered_by widened to 300
 Why: user report showed wrong output; the saved model google/gemini-2.5-flash was retired on OpenRouter (HTTP 404) so the rules answered

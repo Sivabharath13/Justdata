@@ -37,6 +37,9 @@ class DatasetProfile:
     health_score: int
     top_issues: list[str]
     duplicate_rows: int
+    rows: int = 0
+    # Above SAMPLE rows, column stats come from a random sample, so their counts are estimates.
+    sampled_rows: int = 0
 
 
 def _name_has(name: str, words: tuple[str, ...]) -> bool:
@@ -120,6 +123,10 @@ def profile_column(position: int, name: str, original: str, dtype: str, series: 
     elif not series.dropna().empty:
         top = series.value_counts().head(5)
         stats = {"top": str(top.index[0]), "top_values": to_jsonable(top.to_dict())}
+    # Structured facts for the M24 recommendations, so they never re-scan the data.
+    stats["missing"] = int(series.isna().sum())
+    if dtype == "text":
+        stats["numeric_share"] = round(numeric_share, 4)
     if missing_pct >= 50:
         issues.append(f"{missing_pct:.0f}% missing")
     elif missing_pct >= 5:
@@ -169,5 +176,6 @@ def profile_dataframe(frame: pd.DataFrame, originals: list[str], dtypes: dict[st
     if duplicates:
         issues.insert(0, f"{duplicates} duplicate rows")
     return DatasetProfile(
-        columns, health_score(columns, duplicates, len(frame)), issues[:5], duplicates
-    )
+        columns, health_score(columns, duplicates, len(frame)), issues[:5], duplicates,
+        rows=len(frame), sampled_rows=rows if rows < len(frame) else 0,
+    )  # fmt: skip
