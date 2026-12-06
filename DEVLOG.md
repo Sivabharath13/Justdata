@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 10:40 | M24 | feat
+What: whitelisted fix operations (fill missing, drop rows/column, drop duplicates, convert to number, cap outliers) replayed in a fixed order on the in-memory working copy in every analyze job; steps that no longer fit are skipped and logged; data_quality_recommendations table + repository save/load
+Why: M24 "recipe" working copy (user decision): approved fixes shape analyses, ds_{id} is only read
+Files: engine/app/quality/operations.py (new), app/jobs/analyze.py, app/repository.py, app/clean/cleaner.py (shared duplicate drop), app/ingest/types.py (to_numeric public); web migration create_data_quality_recommendations_table; docs/schema.sql
+Tests: pytest 147 passed (incl. MariaDB: re-check keeps decisions, ds_{id} unchanged after replay) | artisan 85 passed
+Next: LLM wording + generating recommendations in the ingest and quality jobs
+Gotchas: NaN != NaN is True in pandas - mask with notna() when counting changed values
+
 ## 2026-12-06 10:00 | M24 | feat
 What: data quality recommendation rules (duplicates, missing, mixed types, outliers, constant, personal data) built only from the stored profile; profiler now also stores per-column missing count, numeric share and the sample size
 Why: M24 step 1 - turn M05 profile facts into structured recommendations with evidence and fixed options
