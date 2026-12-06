@@ -1,6 +1,6 @@
 # PLAN
 
-Current phase: 2 | Active slice: M10 (plan approval card)
+Current phase: 6 | Active slice: M24 (AI data quality recommendations; M10 approval card paused, user decision 2026-12-06)
 Mode: build the complete end-to-end product first (user decision 2026-12-06); reviews + polish in a later fine-tune pass.
 Legend: [ ] todo  [~] in progress  [x] done
 Each slice is a vertical cut: migration + PHP + Python + UI + tests.
@@ -107,3 +107,26 @@ Carried over from M02 security review:
 - [ ] trustProxies(at: [exact LB CIDRs]) when behind a load balancer - never '*'
 - [ ] SESSION_SECURE_COOKIE=true in production (HTTPS)
 - [ ] Decide on register enumeration ("email taken" message) - accepted for MVP
+
+## Phase 6 - Product enhancements
+These are two new planned features added on 2026-12-06. Build them after the current active slices; keep the existing profiling, cleaning, analysis history, and report architecture.
+
+### M24 AI data quality recommendations [ ]
+Goal: turn the existing M05 profiling and M06 cleaning results into clear, actionable recommendations that users can review and apply.
+- [ ] Reuse the existing data profiler to identify missing values, duplicate rows, likely incorrect data types, and potential outliers; do not duplicate profiling logic.
+- [ ] Generate plain-language recommendations with evidence (affected column, issue count, and suggested action); use the existing LLM integration for wording where enabled and deterministic rules as the fallback.
+- [ ] Show recommendations in the dataset workspace, with an explanation and an explicit user action to apply or dismiss each supported recommendation.
+- [ ] Apply approved changes only to the existing working copy, never overwrite the original uploaded dataset; record every applied action in the cleaning log.
+- [ ] Validate recommendations and actions against the dataset schema and supported cleaning operations; do not automatically change values without user approval.
+- [ ] Add engine and Laravel tests for detection, recommendation output, apply/dismiss flows, cleaning-log entries, and preservation of the original dataset.
+- [ ] Update docs and DEVLOG.md; run the relevant test suites, lint/format checks, and security review for dataset-changing routes.
+
+### M25 Analysis comparison [ ]
+Goal: let users compare two saved analysis reports and understand how their results differ.
+- [ ] Allow users to select two analysis reports belonging to datasets and accounts they are authorized to access.
+- [ ] Build a comparison view for compatible KPIs and statistical results; clearly identify metrics that cannot be compared because their definitions, units, or source data differ.
+- [ ] Display side-by-side values, absolute differences, and percentage changes only when the calculation is valid (handle zero or missing baselines safely).
+- [ ] Compare relevant charts where their data structures and axes are compatible; otherwise explain why a chart comparison is unavailable.
+- [ ] Use the existing LLM integration to explain grounded differences, while calculating all values in Python and verifying every numeric claim against computed results; provide a rules-based explanation fallback.
+- [ ] Add tests for authorization, compatible and incompatible metrics, percentage-change edge cases, chart eligibility, and grounded explanations.
+- [ ] Update docs and DEVLOG.md; run the relevant test suites, lint/format checks, and security review.
