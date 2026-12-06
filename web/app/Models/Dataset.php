@@ -58,6 +58,18 @@ class Dataset extends Model
         return $this->hasMany(AnalysisJob::class);
     }
 
+    /** @return HasMany<DataQualityRecommendation, $this> */
+    public function recommendations(): HasMany
+    {
+        return $this->hasMany(DataQualityRecommendation::class);
+    }
+
+    /** @return HasOne<AnalysisJob, $this> */
+    public function latestQualityJob(): HasOne
+    {
+        return $this->hasOne(AnalysisJob::class)->where('type', 'quality')->latestOfMany();
+    }
+
     /** @return HasOne<AnalysisJob, $this> */
     public function latestIngestJob(): HasOne
     {

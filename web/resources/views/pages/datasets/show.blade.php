@@ -84,6 +84,8 @@
 
         <div class="tabs" role="tablist">
             <button type="button" class="tab active" data-tab="tab-overview" role="tab"><x-icon name="shield" />Overview</button>
+            @php($pendingFixes = $recommendations->filter(fn ($rec) => $rec->status === \App\Enums\RecommendationStatus::Pending)->count())
+            <button type="button" class="tab" data-tab="tab-quality" role="tab"><x-icon name="wand" />Fix suggestions <span class="count" id="quality-count">{{ $pendingFixes }}</span></button>
             <button type="button" class="tab" data-tab="tab-columns" role="tab"><x-icon name="table" />Columns <span class="count">{{ $dataset->columns->count() }}</span></button>
             @if (! empty($preview))
                 <button type="button" class="tab" data-tab="tab-preview" role="tab"><x-icon name="layers" />Preview</button>
@@ -102,6 +104,9 @@
                         <div style="flex:1;min-width:0">
                             <p><strong>{{ $score >= 80 ? 'Good to analyse' : ($score >= 60 ? 'Usable, with some issues' : 'Needs attention') }}</strong></p>
                             <p class="muted small">Based on missing values, duplicates, mixed types and outliers. Cleaning for each analysis is automatic and logged.</p>
+                            @if ($pendingFixes > 0)
+                                <button type="button" class="button button-secondary button-sm" style="margin-top:.6rem" data-open-tab="tab-quality"><x-icon name="wand" />{{ $pendingFixes }} suggested {{ \Illuminate\Support\Str::plural('fix', $pendingFixes) }}</button>
+                            @endif
                         </div>
                     </div>
                     @if (! empty($dataset->health_issues))
@@ -149,6 +154,76 @@
             </div>
         </section>
 
+        @php($qualityJob = $dataset->latestQualityJob)
+        @php($qualityActive = $qualityJob && in_array($qualityJob->status->value, ['queued', 'running'], true))
+        <section id="tab-quality" class="tab-panel" hidden>
+            <div class="card quality-intro">
+                <div class="grow">
+                    <p><strong>Suggested fixes</strong></p>
+                    <p class="muted small">Approved fixes change the working copy used for your analyses. Your uploaded data is never changed, and you can undo a fix at any time.</p>
+                    <p class="muted small" id="quality-progress" role="status" @unless ($qualityActive) hidden @endunless>Checking data quality…</p>
+                </div>
+                <button type="button" class="button button-secondary button-sm" id="quality-recheck"
+                        data-url="{{ route('recommendations.recheck', $dataset) }}"
+                        data-job-id="{{ $qualityActive ? $qualityJob->id : '' }}"
+                        @if ($qualityActive) disabled @endif><x-icon name="shield" />{{ $recommendations->isEmpty() ? 'Check data quality' : 'Re-check' }}</button>
+            </div>
+
+            @if ($recommendations->isEmpty())
+                <div class="card empty">
+                    <span class="icon-wrap"><x-icon name="check" /></span>
+                    <h3>No suggested fixes</h3>
+                    <p>Nothing needs your attention, or this dataset has not been checked yet. Run a check to look for missing values, duplicates, mixed types and outliers.</p>
+                </div>
+            @else
+                <div class="rec-list">
+                    @foreach ($recommendations as $rec)
+                        @php($evidence = $rec->evidence ?? [])
+                        @php($pending = $rec->status === \App\Enums\RecommendationStatus::Pending)
+                        @php($severity = ['high' => ['Fix first', 'badge-danger'], 'medium' => ['Worth fixing', 'badge-warning'], 'low' => ['Minor', '']][$rec->severity] ?? ['Minor', ''])
+                        <article class="card rec" data-status="{{ $rec->status->value }}" data-url="{{ route('recommendations.update', [$dataset, $rec]) }}">
+                            <div class="rec-head">
+                                <span class="badge {{ $severity[1] }}">{{ $severity[0] }}</span>
+                                <h3>{{ $rec->title }}</h3>
+                                <span class="chip" title="Who wrote this explanation">{{ $rec->worded_by === 'ai' ? 'Written by AI' : 'Built-in rules' }}</span>
+                            </div>
+                            <p>{{ $rec->explanation }}</p>
+                            @if ($rec->issue_type !== 'pii')
+                                <p class="muted small rec-evidence">
+                                    {{ ($evidence['estimated'] ?? false) ? 'About ' : '' }}{{ number_format((int) ($evidence['count'] ?? 0)) }} of {{ number_format((int) ($evidence['rows'] ?? 0)) }} rows · {{ rtrim(rtrim(number_format((float) ($evidence['pct'] ?? 0), 1), '0'), '.') }}%@if ($rec->column_name) · column {{ $rec->column_name }}@endif
+                                </p>
+                            @endif
+                            <div class="rec-pending" @unless ($pending) hidden @endunless>
+                                @if ($rec->isActionable())
+                                    <fieldset class="rec-options">
+                                        <legend class="sr-only">Choose a fix</legend>
+                                        @foreach ($rec->options as $option)
+                                            <label class="rec-option">
+                                                <input type="radio" name="option-{{ $rec->id }}" value="{{ $option['key'] }}" @checked($option['key'] === $rec->suggested_option)>
+                                                <span>{{ $option['label'] }}</span>
+                                                @if ($option['key'] === $rec->suggested_option)<span class="badge badge-primary">Suggested</span>@endif
+                                            </label>
+                                        @endforeach
+                                    </fieldset>
+                                @endif
+                                <div class="rec-actions">
+                                    @if ($rec->isActionable())
+                                        <button type="button" class="button button-sm" data-decision="apply"><x-icon name="check" />Apply fix</button>
+                                    @endif
+                                    <button type="button" class="button button-secondary button-sm" data-decision="dismiss"><x-icon name="x" />{{ $rec->isActionable() ? 'Dismiss' : 'Got it' }}</button>
+                                </div>
+                            </div>
+                            <div class="rec-decided" @if ($pending) hidden @endif>
+                                <span class="rec-outcome">{{ $rec->status === \App\Enums\RecommendationStatus::Applied ? 'Applied: '.$rec->chosenLabel() : 'Dismissed' }}</span>
+                                <button type="button" class="button button-secondary button-sm" data-decision="reset"><x-icon name="arrow-left" />Undo</button>
+                            </div>
+                            <p class="field-error rec-error" role="alert" hidden></p>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+
         <section id="tab-columns" class="tab-panel" hidden>
             <div class="table-wrap">
                 <table class="data-table">
@@ -181,7 +256,7 @@
 
         @if (! empty($preview))
             <section id="tab-preview" class="tab-panel" hidden>
-                <p class="muted small" style="margin-bottom:.6rem">First {{ count($preview) }} rows, as stored after reading the file.</p>
+                <p class="muted small" style="margin-bottom:.6rem">First {{ count($preview) }} rows of the original upload. Approved fixes apply to the working copy used in analyses, not to this data.</p>
                 <div class="table-wrap">
                     <table class="data-table compact">
                         <thead><tr>@foreach (array_keys($preview[0]) as $heading)<th>{{ $heading }}</th>@endforeach</tr></thead>

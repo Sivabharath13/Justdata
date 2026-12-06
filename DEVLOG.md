@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 12:20 | M24 | feat
+What: "Fix suggestions" tab in the dataset workspace (severity, evidence, option radios, Apply / Dismiss / Undo, Re-check with live progress) + JSON API: list, decide (CAS, 409 on race), re-check (one active quality job per dataset); JobType::Quality
+Why: users review and approve each fix explicitly; only a decision + option key is sent, actions/params stay server-side
+Files: web DataQualityController, DecideRecommendationRequest (authorize first -> 404 before any 422), DataQualityService, DataQualityRecommendation (+ factory, resource), RecommendationStatus, routes (scopeBindings), datasets/show.blade.php, public/js/quality.js, app.css
+Tests: artisan 106 passed (DataQualityTest: guest 401, other user 404, foreign recommendation 404, 422s, 409, rate limit, ds table untouched, escaping) | node --test tests/js/quality.test.mjs 4 passed | pytest 163 passed
+Next: docs (code-structure, api-contract), live end-to-end check, security-reviewer + code-reviewer
+Gotchas: PHPUnit 12 ignores @dataProvider doc comments - use #[DataProvider]. freezeTime() keeps microseconds the DB drops; use freezeSecond() when comparing stored timestamps
+
 ## 2026-12-06 11:35 | M24 | feat
 What: ingest now builds + (optionally AI-) words recommendations and saves them in the same transaction as the profile; new `quality` job type re-profiles the stored ds_{id} (read only) and refreshes pending recommendations, keeping decisions
 Why: every new upload gets suggestions; "Re-check" and pre-M24 datasets use the quality job

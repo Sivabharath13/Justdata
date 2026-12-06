@@ -6,6 +6,7 @@ use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataQualityController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\JobStatusController;
@@ -38,6 +39,14 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/datasets', [DatasetController::class, 'store'])->middleware('throttle:20,1')->name('datasets.store');
     Route::get('/datasets/{dataset}', [DatasetController::class, 'show'])->whereNumber('dataset')->name('datasets.show');
     Route::delete('/datasets/{dataset}', [DatasetController::class, 'destroy'])->whereNumber('dataset')->name('datasets.destroy');
+
+    // M24 data quality recommendations. scopeBindings(): a recommendation must belong to the dataset.
+    Route::get('/api/datasets/{dataset}/recommendations', [DataQualityController::class, 'index'])
+        ->whereNumber('dataset')->middleware('throttle:60,1')->name('recommendations.index');
+    Route::patch('/api/datasets/{dataset}/recommendations/{recommendation}', [DataQualityController::class, 'update'])
+        ->whereNumber(['dataset', 'recommendation'])->scopeBindings()->middleware('throttle:60,1')->name('recommendations.update');
+    Route::post('/api/datasets/{dataset}/quality-checks', [DataQualityController::class, 'recheck'])
+        ->whereNumber('dataset')->middleware('throttle:10,1')->name('recommendations.recheck');
 
     Route::post('/datasets/{dataset}/analyses', [AnalysisController::class, 'store'])
         ->whereNumber('dataset')->middleware('throttle:30,1')->name('analyses.store');
