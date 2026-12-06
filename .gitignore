@@ -31,3 +31,8 @@ uploads/
 .DS_Store
 .idea/
 .vscode/
+
+# Documents and personal notes (never public)
+*.docx
+~$*
+me.text
