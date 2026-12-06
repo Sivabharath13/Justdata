@@ -106,7 +106,7 @@ def _with_llm(context: JobContext, frame: pd.DataFrame, columns: list[ColumnMeta
         )
         reason = "the model's answer could not be used"
     context.report(10, "Using the built-in rules")
-    return None, f"Built-in rules (AI analyst unavailable: {reason})"[:140]
+    return None, f"Built-in rules (AI analyst unavailable: {reason})"[:300]
 
 
 def run_analyze(context: JobContext, _payload: AnalyzePayloadV1) -> None:

@@ -63,4 +63,6 @@ def client_for_user(user: UserLlm | None, settings: Settings) -> ChatClient | No
     base_url = (user.base_url or BASE_URLS.get(user.provider, "")).rstrip("/")
     if not base_url.startswith("https://"):
         return None
-    return OpenAICompatibleClient(base_url, user.api_key, user.model, settings.llm_timeout_seconds)
+    return OpenAICompatibleClient(
+        base_url, user.api_key, user.model, settings.llm_timeout_seconds, settings.llm_max_tokens
+    )

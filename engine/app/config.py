@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_timeout_seconds: float = 90
     llm_max_steps: int = 12
+    llm_max_tokens: int = 4096  # per reply; providers reserve credit for this many
     # Same value as web/.env: decrypts the API keys users save on the Settings page.
     llm_settings_key: SecretStr = SecretStr("")
 

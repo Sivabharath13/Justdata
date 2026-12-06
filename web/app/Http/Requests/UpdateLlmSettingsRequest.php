@@ -26,7 +26,7 @@ class UpdateLlmSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'model.regex' => 'Use the model id exactly as your provider lists it, e.g. google/gemini-2.5-flash.',
+            'model.regex' => 'Use the model id exactly as your provider lists it, e.g. google/gemini-3.8-flash.',
             'api_key.regex' => 'The API key cannot contain spaces.',
             'base_url.url' => 'The endpoint must be an https:// URL.',
         ];

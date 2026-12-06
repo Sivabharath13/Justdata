@@ -64,7 +64,7 @@
             <div class="card-header"><h2>2. Model</h2></div>
             <div class="field">
                 <label class="label" for="model">Model id</label>
-                <input id="model" name="model" type="text" list="model-options" required maxlength="120" placeholder="e.g. google/gemini-2.5-flash" value="{{ old('model', $setting?->model) }}">
+                <input id="model" name="model" type="text" list="model-options" required maxlength="120" placeholder="e.g. google/gemini-3.8-flash" value="{{ old('model', $setting?->model) }}">
                 <datalist id="model-options"></datalist>
                 <div class="suggestions" id="model-chips" style="margin-top:.4rem"></div>
                 <p class="hint">Pick a suggestion or type any model id your provider lists. Choose one that supports tool calling; faster models answer quicker, larger models reason better.</p>

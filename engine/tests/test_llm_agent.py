@@ -10,7 +10,7 @@ import pytest
 from app.config import Settings
 from app.llm.agent import run_agent
 from app.llm.brief import dataset_brief, mask
-from app.llm.client import LLMError, client_from_settings
+from app.llm.client import LLMError, client_from_settings, http_error_reason
 from app.llm.sql_tool import SqlTool, check_sql
 from app.llm.tools import Toolbox
 from tests.helpers import typed_with_meta
@@ -148,3 +148,35 @@ def test_client_needs_key_model_and_https() -> None:
 
 def test_mask_hides_emails_and_long_numbers() -> None:
     assert mask("mail a.b@x.com or call 555 123 4567") == "mail [email] or call [number]"
+
+
+def test_http_error_reason_is_readable_and_never_has_the_key() -> None:
+    body = b'{"error": {"message": "google/x is no longer available for sk-or-secret"}}'
+    reason = http_error_reason(404, body, "sk-or-secret")
+    assert reason.startswith("HTTP 404, the model was not found; choose another model in Settings")
+    assert "no longer available" in reason and "sk-or-secret" not in reason
+    assert (
+        http_error_reason(500, b"<html>oops</html>", "k")
+        == "HTTP 500, the provider returned an error"
+    )
+    assert len(http_error_reason(401, b'{"error": {"message": "' + b"x" * 500 + b'"}}', "k")) < 160
+
+
+def test_python_results_that_read_as_tables_become_tables() -> None:
+    from app.llm.tools import result_frame
+
+    counts = result_frame({"crew": 42, "seat": 30})
+    assert counts is not None and counts.to_dict("list") == {
+        "item": ["crew", "seat"],
+        "value": [42, 30],
+    }
+    nested = result_frame(
+        {"positive": {"crew": 42, "seat": 30}, "negative": {"crew": 9, "seat": 3}}
+    )
+    assert nested is not None and list(nested.columns) == ["item", "positive", "negative"]
+    records = result_frame([{"a": 1, "b": "x"}, {"a": 2, "b": "y"}])
+    assert records is not None and len(records) == 2
+    assert result_frame({"type": "table", "columns": ["a"], "rows": [[1]]}) is not None
+    assert result_frame(3.2) is None
+    assert result_frame({"only": 1}) is None
+    assert result_frame({"mixed": [1, 2], "x": 3}) is None

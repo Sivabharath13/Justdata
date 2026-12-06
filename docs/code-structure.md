@@ -36,7 +36,7 @@ repo/
     app/ingest/                     csv, excel, mysql loaders; header + type detection
     app/profile/                    profiler -> dataset_columns, data health
     app/clean/                      cleaning plan, executor, cleaning_logs
-    app/intent/                     question -> goal, target, groups, filters, user_method
+    app/intent/                     question -> goal, target, groups, filters, user_method; focus.py: review column + positive/negative rows
     app/router/                     method candidates + validator (verdict + reason)
     app/methods/                    eda, descriptive, hypothesis, regression, forecast, thematic, clustering
     app/charts/                     result -> ECharts JSON spec

@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 08:30 | M15/M21 | fix
+What: themes question on BA reviews gave countries/months: rules read the `name` column, ignored "positive", and kept scraped bylines/form fields. Now: review-like text column, positive/negative focus (recommend yes/no or rating), phrases + score gaps vs the rest, boilerplate/leak removal ("Recommendedyes"). LLM: provider error text shown (key-free), max_tokens sent, dict/list python results become tables, retired model suggestions replaced, answered_by widened to 300
+Why: user report showed wrong output; the saved model google/gemini-2.5-flash was retired on OpenRouter (HTTP 404) so the rules answered
+Files: engine app/intent/focus.py (new), parser.py, router.py, methods/thematic.py, llm/{client,tools,user_settings}.py, config.py; web config/llm.php, settings view, migration widen answered_by
+Tests: pytest 114 passed (test_thematic.py new; http_error_reason; result_frame) | artisan 85 passed | live: rules on BA -> positive reviews stand out for good/crew/friendly/comfortable, value_for_money 4.11 vs 1.51; AI analyst live on nemotron-3.5-super-vl:free answered with grounded text
+Next: user picks a working model in Settings; clarify + plan approval pause
+Gotchas: OpenRouter reserves credit for max_tokens (default 65k) -> 402 on small balances. Free-tier keys only run :free models, which rate-limit (429).
+
 ## 2026-12-06 07:00 | M09/M21 | feat
 What: UI redesign (app shell + sidebar, dashboard with stats and drag-drop upload, dataset workspace, analysis report page with answer, findings, KPIs + plain readings, evidence, method/checks, limitations, prep timeline, code, follow-ups, print/PDF, dark mode) and a Settings page for per-user LLM provider/model/API key
 Why: user asked for a world-class UI, a meaningful report, and model/key settings in the app

@@ -80,6 +80,29 @@ def _cell(value: Any) -> Any:
     return value
 
 
+def _scalar(value: Any) -> bool:
+    return value is None or isinstance(value, str | int | float | bool)
+
+
+def result_frame(value: Any) -> pd.DataFrame | None:
+    """Sandbox results that read as a table, so the report can show them and charts can use them.
+
+    A DataFrame, {"label": number, ...}, {"group": {"label": number}}, or a list of records.
+    """
+    if isinstance(value, dict) and value.get("type") == "table":
+        return pd.DataFrame(value["rows"], columns=value["columns"])
+    if isinstance(value, list) and value and all(isinstance(r, dict) for r in value):
+        if all(_scalar(v) for r in value for v in r.values()):
+            return pd.DataFrame(value)
+    if not isinstance(value, dict) or len(value) < 2:
+        return None
+    if all(_scalar(v) for v in value.values()):
+        return pd.DataFrame({"item": [str(k) for k in value], "value": list(value.values())})
+    if all(isinstance(v, dict) and all(_scalar(x) for x in v.values()) for v in value.values()):
+        return pd.DataFrame(value).rename_axis("item").reset_index()
+    return None
+
+
 class Toolbox:
     def __init__(self, frame: pd.DataFrame, columns: list[ColumnMeta], history: list[dict[str, Any]],
                  sandbox_timeout: int = 20, sandbox_memory_mb: int = 1024) -> None:  # fmt: skip
@@ -219,8 +242,8 @@ class Toolbox:
         self.code.append(f"# {title}\n{code.strip()}")
         self.steps.append(f"Computed: {title}")
         value = output.get("result")
-        if isinstance(value, dict) and value.get("type") == "table":
-            frame = pd.DataFrame(value["rows"], columns=value["columns"])
+        frame = result_frame(value)
+        if frame is not None:
             table_id = self._add_table(make_table(title[:120], frame))
             return {
                 "ok": True,

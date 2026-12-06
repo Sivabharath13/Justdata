@@ -7,6 +7,7 @@ behind the same Intent contract; numbers are still computed by code either way.
 import re
 from dataclasses import dataclass, field
 
+from app.intent.focus import detect_tone, pick_focus, pick_text_column, rating_columns
 from app.repository import ColumnMeta
 
 USER_METHODS: list[tuple[str, str]] = [
@@ -80,6 +81,8 @@ class Intent:
     horizon: int | None = None
     freq: str | None = None
     mentioned: list[str] = field(default_factory=list)
+    focus: dict[str, str] | None = None
+    ratings: list[str] = field(default_factory=list)
 
 
 SUFFIXES = {"pct", "percent", "perc", "amt", "amount", "num", "no", "count", "value", "usd", "eur",
@@ -232,6 +235,8 @@ def parse_question(question: str, columns: list[ColumnMeta]) -> Intent:
     if intent.goal == "forecast" or wants_trend:
         intent.date = dates[0] if dates else (all_dates[0] if all_dates else None)
     if intent.goal == "themes":
-        free = [c.name for c in columns if c.semantic_type == "free_text"]
-        intent.text = texts[0] if texts else (free[0] if free else None)
+        intent.text = pick_text_column(texts, columns)
+        intent.focus = pick_focus(columns, detect_tone(text))
+        if intent.focus:
+            intent.ratings = rating_columns(columns, {intent.focus["column"]})
     return intent

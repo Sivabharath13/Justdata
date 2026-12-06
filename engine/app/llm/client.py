@@ -17,8 +17,32 @@ BASE_URLS = {
 }
 
 
+HTTP_HINTS = {
+    400: "the provider rejected the request",
+    401: "the API key was rejected; check it in Settings",
+    402: "the provider account needs more credits",
+    403: "the API key may not use this model",
+    404: "the model was not found; choose another model in Settings",
+    429: "the provider is rate-limiting; try again shortly",
+}
+MAX_DETAIL = 90
+
+
 class LLMError(RuntimeError):
     """The LLM could not be reached or answered badly; callers fall back to the rules."""
+
+
+def http_error_reason(code: int, body: bytes, api_key: str) -> str:
+    """A short, user-facing reason: our hint plus the provider's message, never the key."""
+    hint = HTTP_HINTS.get(code, "the provider returned an error")
+    try:
+        detail = str(json.loads(body)["error"]["message"])
+    except (ValueError, KeyError, TypeError):
+        detail = ""
+    if api_key:
+        detail = detail.replace(api_key, "***")
+    detail = " ".join(detail.split())[:MAX_DETAIL]
+    return f"HTTP {code}, {hint}" + (f" ({detail})" if detail else "")
 
 
 class ChatClient(Protocol):
@@ -33,6 +57,7 @@ class OpenAICompatibleClient:
     api_key: str
     model: str
     timeout: float = 90
+    max_tokens: int = 4096
 
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
         body = {
@@ -41,6 +66,7 @@ class OpenAICompatibleClient:
             "tools": tools,
             "tool_choice": "auto",
             "temperature": 0.2,
+            "max_tokens": self.max_tokens,
         }
         request = urllib.request.Request(  # noqa: S310 - https enforced in client_from_settings
             f"{self.base_url}/chat/completions",
@@ -52,7 +78,7 @@ class OpenAICompatibleClient:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310
                 payload = json.loads(response.read())
         except urllib.error.HTTPError as error:
-            raise LLMError(f"LLM API returned HTTP {error.code}") from None
+            raise LLMError(http_error_reason(error.code, error.read(), self.api_key)) from None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
             raise LLMError(f"LLM request failed ({type(error).__name__})") from None
         try:
@@ -71,5 +97,9 @@ def client_from_settings(settings: Settings) -> ChatClient | None:
     if not key or not settings.llm_model or not base_url.startswith("https://"):
         return None
     return OpenAICompatibleClient(
-        base_url.rstrip("/"), key, settings.llm_model, settings.llm_timeout_seconds
+        base_url.rstrip("/"),
+        key,
+        settings.llm_model,
+        settings.llm_timeout_seconds,
+        settings.llm_max_tokens,
     )

@@ -13,9 +13,10 @@ return [
     'providers' => [
         'openrouter' => [
             'label' => 'OpenRouter',
-            'blurb' => 'One key, hundreds of models (Gemini, Claude, GPT, Llama, Qwen).',
+            'blurb' => 'One key, hundreds of models (Gemini, Claude, GPT, DeepSeek). Free accounts can only use models ending in :free.',
             'key_url' => 'https://openrouter.ai/keys',
-            'models' => ['google/gemini-2.5-flash', 'google/gemini-2.5-pro', 'anthropic/claude-sonnet-4.5', 'openai/gpt-4.1-mini', 'qwen/qwen3-235b-a22b'],
+            // Checked against openrouter.ai/api/v1/models (tool calling) on 2026-12-06; models retire, so revisit.
+            'models' => ['google/gemini-3.8-flash', 'nvidia/nemotron-3.5-super-vl:free', 'google/gemini-3.1-pro-preview', 'openai/gpt-5.4-mini', 'deepseek/deepseek-v4-flash', 'anthropic/claude-sonnet-5.5'],
         ],
         'gemini' => [
             'label' => 'Google Gemini',

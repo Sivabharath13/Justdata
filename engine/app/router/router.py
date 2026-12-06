@@ -174,7 +174,7 @@ def method_params(method: str, intent: Intent, meta: dict[str, ColumnMeta]) -> d
     if method == "kmeans_clustering":
         return {"features": [f for f in intent.features if is_numeric(meta[f])][:MAX_FEATURES]}
     if method == "thematic_analysis":
-        return {"text": intent.text}
+        return {"text": intent.text, "focus": intent.focus, "ratings": intent.ratings}
     return {}
 
 
@@ -213,6 +213,8 @@ def build_plan(
     used = [
         c for c in [intent.target, intent.group, intent.date, intent.text, *intent.features] if c
     ]
+    if intent.focus and chosen == "thematic_analysis":
+        used.append(intent.focus["column"])
     return Plan(
         goal=intent.goal, chosen_method=chosen, verdict=verdict, reason=reason.strip(),
         params=method_params(chosen, intent, meta), user_method=intent.user_method, alternative=alternative,
@@ -234,5 +236,15 @@ def _why(method: str, intent: Intent) -> str:
         "spearman_correlation": "Two numeric columns: rank correlation measures how they move together.",
         "forecast": f"There is a date and a numeric measure, so a time-series forecast of {intent.target} fits.",
         "kmeans_clustering": "Several numeric columns: k-means groups similar rows into segments.",
-        "thematic_analysis": f"{intent.text} holds free text, so thematic analysis groups similar responses.",
+        "thematic_analysis": _why_themes(intent),
     }.get(method, "")
+
+
+def _why_themes(intent: Intent) -> str:
+    reason = f"{intent.text} holds free text, so thematic analysis groups similar responses."
+    if not intent.focus:
+        return reason
+    return (
+        f"{reason} The question is about {intent.focus['tone']} responses, so it reads those rows "
+        f"(marked by {intent.focus['column']}) and compares their wording and scores with the rest."
+    )

@@ -80,7 +80,7 @@ CREATE TABLE reports (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   job_id BIGINT UNSIGNED NOT NULL, summary TEXT NOT NULL, body JSON NOT NULL,
   caveats JSON NULL, follow_ups JSON NULL, grounding_passed BOOLEAN DEFAULT FALSE,
-  answered_by VARCHAR(140) NULL,               -- "AI analyst · model" or "Built-in rules (...)"
+  answered_by VARCHAR(300) NULL,               -- "AI analyst · model" or "Built-in rules (...)"
   pdf_path VARCHAR(255) NULL, xlsx_path VARCHAR(255) NULL,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL, INDEX (job_id));
 
