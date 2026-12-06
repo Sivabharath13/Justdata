@@ -2,15 +2,25 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
-## 2026-12-06 12:45 | M24 | docs
+## 2026-12-06 14:33 | M24 | docs
+What: self-review of the M24 branch (6 commits; 44 files: 21 new, 23 modified) against the approved plan, no code changed; PLAN M24 boxes set to what is really done. security-reviewer + code-reviewer NOT run yet
+Tests: pytest 163 passed | artisan 106 passed | node --test tests/js/quality.test.mjs 4 passed | ruff, black, pint clean
+Bugs (open): (1) all `throttle:N,1` routes share one per-user counter -> /api/jobs polling makes Re-check (10/min) and Apply/Dismiss (60/min) 429 (hit live); (2) a suggestion-building error fails the whole upload as "We could not read this file"; (3) Re-check racing an Apply can hit the unique key or deadlock in save_recommendations (no row lock, recheck dedupe not atomic); (4) fill_missing and drop_missing_rows share replay order 3, so results depend on column names; (5) other columns' missing_pct/n_unique go stale after row-removing fixes, filled int columns become "float"; (6) "Unknown"/mode fill offered for bool columns; (7) M06 always drops duplicates, so dismissing that suggestion does not keep them; (8) "no rows to analyse" hides that approved fixes emptied the data; (9) JS: Re-check 422 shows the Apply message, stale id after re-check shows a generic error, Overview fix count not updated
+Validation/security (no blockers): replay does not check action vs issue type (safe only because options are server-generated); wording prompt column names not length-capped; Re-check can spend the server's default LLM key; CSV header names reach the prompt (output is grounded, capped, escaped)
+Unneeded code: GET recommendations index (page renders server-side), touched.add(""), redundant ORDER BY id, unreachable check_key[:220], unused _order
+Test gaps: no run_ingest/run_analyze test with recommendations/fixes; ds_{id} preservation shown at replay level + live checksum only; engine DDL not checked against the migration; no cross-route throttle, JobType mirror or CSP test (last two were in the plan)
+Next: fix 1, 2, 3, 4, 7 test-first (user to confirm scope), then the two reviews and merge
+Gotchas: Laravel ThrottleRequests keys numeric limits by user id only (no route, no limit) - use named limiters or a per-route prefix
+
+## 2026-12-06 14:20 | M24 | docs
 What: api-contract (recommendation routes, quality payload, replay order), code-structure (app/quality, quality job, quality.js, tests/js), PLAN M24 checkboxes; live end-to-end check on XAMPP
 Why: close M24 build items; reviews wait for the fine-tune pass (user preference)
 Files: docs/api-contract.md, docs/code-structure.md, PLAN.md
-Tests: live: messy CSV (43 rows) -> 8 suggestions; applied 4, dismissed 1, undo 1; 409 + 422 paths; analysis log shows approved_* fixes with real counts; CHECKSUM TABLE ds_5 identical before/after; re-check kept all 5 decisions
+Tests: live: messy CSV (43 rows) -> 8 suggestions; applied 4, dismissed 1, undo 1; 409 + 422 paths; analysis log shows approved_* fixes with real counts; CHECKSUM TABLE ds_5 identical before/after; re-check kept all 5 decisions (the first Re-check POST got 429 from the shared throttle counter, see review)
 Next: security-reviewer + code-reviewer on the branch (fine-tune pass), then merge; M25 analysis comparison
 Gotchas: restart the worker after engine changes - a long-running worker keeps the old code and would reject `quality` jobs
 
-## 2026-12-06 12:20 | M24 | feat
+## 2026-12-06 14:16 | M24 | feat
 What: "Fix suggestions" tab in the dataset workspace (severity, evidence, option radios, Apply / Dismiss / Undo, Re-check with live progress) + JSON API: list, decide (CAS, 409 on race), re-check (one active quality job per dataset); JobType::Quality
 Why: users review and approve each fix explicitly; only a decision + option key is sent, actions/params stay server-side
 Files: web DataQualityController, DecideRecommendationRequest (authorize first -> 404 before any 422), DataQualityService, DataQualityRecommendation (+ factory, resource), RecommendationStatus, routes (scopeBindings), datasets/show.blade.php, public/js/quality.js, app.css
@@ -18,7 +28,7 @@ Tests: artisan 106 passed (DataQualityTest: guest 401, other user 404, foreign r
 Next: docs (code-structure, api-contract), live end-to-end check, security-reviewer + code-reviewer
 Gotchas: PHPUnit 12 ignores @dataProvider doc comments - use #[DataProvider]. freezeTime() keeps microseconds the DB drops; use freezeSecond() when comparing stored timestamps
 
-## 2026-12-06 11:35 | M24 | feat
+## 2026-12-06 14:12 | M24 | feat
 What: ingest now builds + (optionally AI-) words recommendations and saves them in the same transaction as the profile; new `quality` job type re-profiles the stored ds_{id} (read only) and refreshes pending recommendations, keeping decisions
 Why: every new upload gets suggestions; "Re-check" and pre-M24 datasets use the quality job
 Files: engine/app/jobs/{quality.py (new), ingest.py, types.py, payloads.py, handlers.py}, app/repository.py (sheet_name on DatasetRow)
@@ -26,7 +36,7 @@ Tests: pytest 163 passed (quality payload, handler registered in production, re-
 Next: Laravel model/service/routes for apply, dismiss, undo and re-check (+ JobType::Quality)
 Gotchas: MySQL returns bool columns as 0/1 - restore_types must run before re-profiling or bools look numeric
 
-## 2026-12-06 11:10 | M24 | feat
+## 2026-12-06 14:09 | M24 | feat
 What: optional AI wording for recommendations - one LLM call rewrites titles/explanations only; numbers must pass grounding_check; personal-data notes and names that masking changes are never sent; any failure keeps the rules wording per item
 Why: M24 "use the existing LLM integration for wording where enabled, rules as the fallback"
 Files: engine/app/quality/wording.py (new), app/llm/client.py (no tools/tool_choice on plain calls), tests/quality/test_wording.py
@@ -34,7 +44,7 @@ Tests: pytest 160 passed | ruff + black clean
 Next: generate recommendations in the ingest job and a new quality (re-check) job
 Gotchas: OpenAI-compatible APIs reject tool_choice when no tools are sent - the client now omits both for plain calls
 
-## 2026-12-06 10:40 | M24 | feat
+## 2026-12-06 14:08 | M24 | feat
 What: whitelisted fix operations (fill missing, drop rows/column, drop duplicates, convert to number, cap outliers) replayed in a fixed order on the in-memory working copy in every analyze job; steps that no longer fit are skipped and logged; data_quality_recommendations table + repository save/load
 Why: M24 "recipe" working copy (user decision): approved fixes shape analyses, ds_{id} is only read
 Files: engine/app/quality/operations.py (new), app/jobs/analyze.py, app/repository.py, app/clean/cleaner.py (shared duplicate drop), app/ingest/types.py (to_numeric public); web migration create_data_quality_recommendations_table; docs/schema.sql
@@ -42,7 +52,7 @@ Tests: pytest 147 passed (incl. MariaDB: re-check keeps decisions, ds_{id} uncha
 Next: LLM wording + generating recommendations in the ingest and quality jobs
 Gotchas: NaN != NaN is True in pandas - mask with notna() when counting changed values
 
-## 2026-12-06 10:00 | M24 | feat
+## 2026-12-06 14:03 | M24 | feat
 What: data quality recommendation rules (duplicates, missing, mixed types, outliers, constant, personal data) built only from the stored profile; profiler now also stores per-column missing count, numeric share and the sample size
 Why: M24 step 1 - turn M05 profile facts into structured recommendations with evidence and fixed options
 Files: engine/app/quality/recommend.py (new), app/profile/profiler.py, tests/quality/test_recommend.py
