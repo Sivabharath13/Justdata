@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 11:35 | M24 | feat
+What: ingest now builds + (optionally AI-) words recommendations and saves them in the same transaction as the profile; new `quality` job type re-profiles the stored ds_{id} (read only) and refreshes pending recommendations, keeping decisions
+Why: every new upload gets suggestions; "Re-check" and pre-M24 datasets use the quality job
+Files: engine/app/jobs/{quality.py (new), ingest.py, types.py, payloads.py, handlers.py}, app/repository.py (sheet_name on DatasetRow)
+Tests: pytest 163 passed (quality payload, handler registered in production, re-check finds what ingest found)
+Next: Laravel model/service/routes for apply, dismiss, undo and re-check (+ JobType::Quality)
+Gotchas: MySQL returns bool columns as 0/1 - restore_types must run before re-profiling or bools look numeric
+
 ## 2026-12-06 11:10 | M24 | feat
 What: optional AI wording for recommendations - one LLM call rewrites titles/explanations only; numbers must pass grounding_check; personal-data notes and names that masking changes are never sent; any failure keeps the rules wording per item
 Why: M24 "use the existing LLM integration for wording where enabled, rules as the fallback"

@@ -7,6 +7,7 @@ class JobType(StrEnum):
     INGEST = "ingest"
     ANALYZE = "analyze"
     EXPORT = "export"
+    QUALITY = "quality"  # M24: re-check data quality recommendations
     NOOP = "noop"  # local/testing only
 
 

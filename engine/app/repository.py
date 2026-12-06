@@ -18,6 +18,7 @@ class DatasetRow:
     source_type: str
     file_path: str | None
     status: str
+    sheet_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,8 @@ def _json(value: Any) -> str:
 
 def get_dataset(engine: Engine, dataset_id: int) -> DatasetRow | None:
     sql = text(
-        "SELECT id, user_id, name, source_type, file_path, status FROM datasets WHERE id = :id"
+        "SELECT id, user_id, name, source_type, file_path, status, sheet_name FROM datasets"
+        " WHERE id = :id"
     )
     with engine.connect() as connection:
         row = connection.execute(sql, {"id": dataset_id}).mappings().first()
