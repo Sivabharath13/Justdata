@@ -19,14 +19,14 @@ function el(tag, className, text) {
     return node;
 }
 
-export function renderTable({ title, columns, rows, note }) {
-    const card = el('section', 'card');
-    card.append(el('h2', null, title));
+function buildTable(columns, rows) {
     const wrap = el('div', 'table-wrap');
     const table = el('table', 'data-table');
     const headRow = el('tr');
     columns.forEach((column) => headRow.append(el('th', null, column)));
-    table.append(el('thead')).append(headRow);
+    const head = el('thead');
+    head.append(headRow);
+    table.append(head);
     const body = el('tbody');
     rows.forEach((row) => {
         const tr = el('tr');
@@ -35,7 +35,18 @@ export function renderTable({ title, columns, rows, note }) {
     });
     table.append(body);
     wrap.append(table);
-    card.append(wrap);
-    if (note) card.append(el('p', 'muted small', note));
-    return card;
+    return wrap;
+}
+
+/** A collapsible table card: title + row count in the summary, table inside. */
+export function renderTable({ title, columns, rows, note }, { open = false } = {}) {
+    const details = el('details', 'disclosure');
+    details.open = open;
+    const summary = el('summary');
+    summary.append(el('span', null, title), el('span', 'badge', `${rows.length.toLocaleString()} rows`));
+    const body = el('div', 'disclosure-body');
+    body.append(buildTable(columns, rows));
+    if (note) body.append(el('p', 'muted small', note));
+    details.append(summary, body);
+    return details;
 }

@@ -29,7 +29,7 @@ class AnalysisResultResource extends JsonResource
             ]),
             'result' => $this->result?->only(['method', 'tables', 'metrics', 'assumptions', 'warnings', 'code']),
             'charts' => $this->charts->map->only(['chart_type', 'title', 'spec'])->values(),
-            'report' => $this->report?->only(['summary', 'body', 'caveats', 'follow_ups', 'grounding_passed']),
+            'report' => $this->report?->only(['summary', 'body', 'caveats', 'follow_ups', 'grounding_passed', 'answered_by']),
             'cleaning' => $this->cleaningLogs->map->only(['step_no', 'action', 'column_name', 'rows_affected', 'detail'])->values(),
         ];
     }

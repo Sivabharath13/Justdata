@@ -9,21 +9,51 @@
     @stack('scripts')
 </head>
 <body>
-    <header class="topbar">
-        <a class="brand" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ config('app.name') }}</a>
-        @auth
-            <nav class="topbar-nav">
-                <span class="muted">{{ auth()->user()->email }}</span>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="button button-quiet">Log out</button>
-                </form>
-            </nav>
-        @endauth
-    </header>
+<div class="shell">
+    <aside class="sidebar">
+        <a class="brand" href="{{ route('dashboard') }}">
+            <span class="brand-mark"><x-icon name="sparkles" /></span>
+            <span>{{ config('app.name') }}</span>
+        </a>
 
-    <main class="page">
+        <nav class="nav" aria-label="Main">
+            <a href="{{ route('dashboard') }}" @class(['active' => request()->routeIs('dashboard')]) title="Home">
+                <x-icon name="home" /><span class="label">Home</span>
+            </a>
+            <a href="{{ route('settings') }}" @class(['active' => request()->routeIs('settings')]) title="Settings">
+                <x-icon name="settings" /><span class="label">AI &amp; settings</span>
+            </a>
+
+            @if (! empty($navDatasets) && $navDatasets->isNotEmpty())
+                <div class="nav-group-title">Datasets</div>
+                <div class="nav-datasets">
+                    @foreach ($navDatasets as $navDataset)
+                        <a href="{{ route('datasets.show', $navDataset) }}" @class(['active' => request()->route('dataset')?->id === $navDataset->id])>
+                            <x-icon name="table" /><span class="name">{{ $navDataset->name }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="{{ route('settings') }}" class="chip {{ ($aiReady ?? false) ? 'badge-success' : '' }}" title="Which engine answers your questions">
+                <x-icon name="brain" />{{ ($aiReady ?? false) ? 'AI analyst on' : 'Built-in rules' }}
+            </a>
+            <span class="user-email">{{ auth()->user()->email }}</span>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="nav-button" title="Log out"><x-icon name="logout" /><span class="label">Log out</span></button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main">
+        @if (session('status'))
+            <div class="alert alert-success" role="status"><x-icon name="check" /><p>{{ session('status') }}</p></div>
+        @endif
         @yield('content')
     </main>
+</div>
 </body>
 </html>

@@ -15,7 +15,8 @@ from app.jobs.context import JobContext
 from app.jobs.payloads import AnalyzePayloadV1
 from app.jobs.types import ErrorCode, JobFailed, LeaseLost
 from app.llm.agent import run_agent
-from app.llm.client import LLMError, client_from_settings
+from app.llm.client import LLMError
+from app.llm.user_settings import client_for_user, load_user_llm
 from app.methods.eda import run_eda
 from app.methods.registry import METHODS
 from app.report.narrative import build_report
@@ -82,28 +83,30 @@ def analyse(frame: pd.DataFrame, columns: list[ColumnMeta], question: str,
 
 
 def _with_llm(context: JobContext, frame: pd.DataFrame, columns: list[ColumnMeta],
-              question: str) -> dict[str, Any] | None:  # fmt: skip
-    """LLM brain when configured; None means 'use the rule pipeline' (no key, or the LLM failed)."""
+              question: str) -> tuple[dict[str, Any] | None, str]:  # fmt: skip
+    """LLM brain when configured. Returns (output or None, who answered / why the rules did)."""
     settings = get_settings()
-    client = client_from_settings(settings)
-    if client is None:
-        return None
     job = context.job
+    client = client_for_user(load_user_llm(context.engine, job.user_id, settings), settings)
+    if client is None:
+        return None, "Built-in rules"
+    model = str(getattr(client, "model", "LLM"))
     history = get_past_analyses(context.engine, job.dataset_id or 0, job.user_id, job.id)
     try:
-        return run_agent(client, frame, columns, question, context.report, history,
-                         settings.llm_max_steps,
-                         (settings.sandbox_timeout_seconds, settings.sandbox_memory_mb))  # fmt: skip
+        output = run_agent(client, frame, columns, question, context.report, history,
+                           settings.llm_max_steps,
+                           (settings.sandbox_timeout_seconds, settings.sandbox_memory_mb))  # fmt: skip
+        return output, f"AI analyst · {model}"
     except LLMError as error:
         log.warning("job %s: LLM brain unavailable (%s); using the rule pipeline", job.id, error)
+        reason = str(error)
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         log.warning(
-            "job %s: LLM answer unusable (%s); using the rule pipeline",
-            job.id,
-            type(error).__name__,
+            "job %s: LLM answer unusable (%s); using the rules", job.id, type(error).__name__
         )
+        reason = "the model's answer could not be used"
     context.report(10, "Using the built-in rules")
-    return None
+    return None, f"Built-in rules (AI analyst unavailable: {reason})"[:140]
 
 
 def run_analyze(context: JobContext, _payload: AnalyzePayloadV1) -> None:
@@ -122,9 +125,10 @@ def run_analyze(context: JobContext, _payload: AnalyzePayloadV1) -> None:
     if frame.empty:
         raise JobFailed(ErrorCode.ANALYSIS_FAILED, "The dataset has no rows to analyse.")
 
-    output = _with_llm(context, frame, columns, question)
+    output, answered_by = _with_llm(context, frame, columns, question)
     try:
         output = output or analyse(frame, columns, question, context.report)
+        output["report"]["answered_by"] = answered_by
     except (ValueError, KeyError, ZeroDivisionError) as error:
         raise JobFailed(ErrorCode.ANALYSIS_FAILED,
                         "This question could not be answered with this data. Try naming the columns.") from error  # fmt: skip

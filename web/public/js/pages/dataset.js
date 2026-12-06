@@ -1,31 +1,53 @@
-// Dataset page: follow the ingest job, reload when the data is ready; example questions fill the form.
+// Dataset page: follow the ingest job, tabs, suggestion chips fill the composer, confirm delete.
 import { watchJob } from '../job-progress.js';
+import { setupTabs } from '../tabs.js';
 
-const card = document.getElementById('ingest-card');
+const $ = (id) => document.getElementById(id);
+
+const card = $('ingest-card');
 if (card && card.dataset.jobId && card.dataset.status !== 'failed') {
-    const bar = document.getElementById('job-progress');
-    const step = document.getElementById('job-step');
-    const notice = document.getElementById('job-notice');
     watchJob(Number(card.dataset.jobId), {
         onUpdate(job, { waiting }) {
-            bar.value = job.progress;
-            step.textContent = job.current_step ?? (waiting ? 'Waiting for the analysis engine…' : 'Queued…');
+            $('job-bar').style.width = `${Math.max(4, job.progress)}%`;
+            $('job-step').textContent = job.current_step ?? (waiting ? 'Waiting for the analysis engine to start…' : 'Queued…');
             if (job.status === 'done') window.location.reload();
-            if (job.status === 'failed') notice.textContent = job.error ?? 'We could not read this file.';
+            if (job.status === 'failed') {
+                $('ingest-running').hidden = true;
+                $('ingest-failed').hidden = false;
+                $('job-notice').textContent = job.error ?? 'Something went wrong while reading it.';
+            }
         },
-        onFatal(message) { notice.textContent = message; },
+        onFatal(message) {
+            $('ingest-running').hidden = true;
+            $('ingest-failed').hidden = false;
+            $('job-notice').textContent = message;
+        },
     });
 }
 
-const question = document.getElementById('question');
-document.getElementById('examples')?.addEventListener('click', (event) => {
+setupTabs();
+
+const question = $('question');
+$('examples')?.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button || !question) return;
     question.value = button.textContent.trim();
     question.focus();
 });
 
-document.getElementById('delete-form')?.addEventListener('submit', (event) => {
+question?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) $('ask-form')?.requestSubmit();
+});
+
+$('ask-form')?.addEventListener('submit', (event) => {
+    const button = event.target.querySelector('button[type=submit]');
+    if (button) {
+        button.disabled = true;
+        button.textContent = 'Starting…';
+    }
+});
+
+$('delete-form')?.addEventListener('submit', (event) => {
     if (!window.confirm('Delete this dataset and all its analyses? This cannot be undone.')) {
         event.preventDefault();
     }

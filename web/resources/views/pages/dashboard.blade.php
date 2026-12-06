@@ -1,59 +1,118 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard')
+@section('title', 'Home')
+
+@push('scripts')
+    <script type="module" src="{{ asset('js/pages/dashboard.js') }}"></script>
+@endpush
+
+@php($hour = (int) now()->format('G'))
+@php($greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening'))
+@php($tone = fn ($score) => $score === null ? '' : ($score >= 80 ? '' : ($score >= 60 ? 'ok' : 'poor')))
 
 @section('content')
-    <h1>Hello, {{ $user->name }}</h1>
+    <header class="page-header">
+        <div class="titles">
+            <h1>{{ $greeting }}, {{ $user->name }}</h1>
+            <p class="subtitle">Upload a file, ask a question in plain words, get an analyst-grade answer.</p>
+        </div>
+        @unless ($aiReady ?? false)
+            <a class="button button-secondary" href="{{ route('settings') }}"><x-icon name="brain" />Connect an AI model</a>
+        @endunless
+    </header>
 
-    @if (session('status'))
-        <p class="notice">{{ session('status') }}</p>
+    <div class="grid grid-4">
+        <div class="card stat">
+            <span class="stat-label"><x-icon name="database" />Datasets</span>
+            <span class="stat-value">{{ number_format($stats['datasets']) }}</span>
+        </div>
+        <div class="card stat">
+            <span class="stat-label"><x-icon name="message" />Questions answered</span>
+            <span class="stat-value">{{ number_format($stats['answered']) }}</span>
+        </div>
+        <div class="card stat">
+            <span class="stat-label"><x-icon name="layers" />Rows analysed</span>
+            <span class="stat-value">{{ number_format($stats['rows']) }}</span>
+        </div>
+        <div class="card stat">
+            <span class="stat-label"><x-icon name="shield" />Average data health</span>
+            <span class="stat-value">{{ $stats['health'] !== null ? round($stats['health']) : '–' }}<span class="muted small">{{ $stats['health'] !== null ? ' / 100' : '' }}</span></span>
+        </div>
+    </div>
+
+    <div class="section-title">Upload data</div>
+    <form method="POST" action="{{ route('datasets.store') }}" enctype="multipart/form-data" id="upload-form">
+        @csrf
+        <label class="dropzone" id="dropzone">
+            <input type="file" name="file" id="file-input" accept=".csv,.txt,.xlsx,.xls" required>
+            <span class="icon-wrap"><x-icon name="upload" /></span>
+            <strong id="drop-title">Drop a CSV or Excel file here, or click to choose</strong>
+            <span class="muted small" id="drop-hint">.csv, .xlsx or .xls · up to {{ $maxUploadMb }} MB · private to your account</span>
+        </label>
+        @error('file') <p class="field-error" style="margin-top:.5rem">{{ $message }}</p> @enderror
+        <div class="row" style="margin-top:.75rem" id="upload-actions" hidden>
+            <span class="spacer"></span>
+            <button type="submit" class="button"><x-icon name="upload" />Upload and profile</button>
+        </div>
+    </form>
+
+    <div class="section-title">Your datasets</div>
+    @if ($datasets->isEmpty())
+        <div class="card empty">
+            <span class="icon-wrap"><x-icon name="database" /></span>
+            <h3>No datasets yet</h3>
+            <p>Upload a file above. We read it, check its quality and suggest questions to ask.</p>
+        </div>
+    @else
+        <div class="grid grid-3">
+            @foreach ($datasets as $dataset)
+                @php($ext = strtolower(pathinfo($dataset->name, PATHINFO_EXTENSION)))
+                <a class="card dataset-card" href="{{ route('datasets.show', $dataset) }}">
+                    <div class="top">
+                        <span class="file-icon {{ $ext }}"><x-icon name="{{ in_array($ext, ['xlsx', 'xls'], true) ? 'table' : 'file' }}" /></span>
+                        <div style="flex:1;min-width:0">
+                            <div class="name">{{ $dataset->name }}</div>
+                            <div class="facts">
+                                @if ($dataset->isReady())
+                                    {{ number_format($dataset->row_count) }} rows · {{ $dataset->col_count }} columns
+                                @else
+                                    Uploaded {{ $dataset->created_at->diffForHumans() }}
+                                @endif
+                            </div>
+                        </div>
+                        <span class="status status-{{ $dataset->status }}">{{ $dataset->status }}</span>
+                    </div>
+                    @if ($dataset->health_score !== null)
+                        <div class="health-line">
+                            <span>Health</span>
+                            <div class="meter {{ $tone($dataset->health_score) }}"><span style="width: {{ (int) $dataset->health_score }}%"></span></div>
+                            <strong>{{ $dataset->health_score }}</strong>
+                        </div>
+                    @endif
+                </a>
+            @endforeach
+        </div>
     @endif
 
-    <section class="card">
-        <h2>Upload data</h2>
-        <p class="muted">CSV or Excel (.csv, .xlsx, .xls), up to {{ $maxUploadMb }} MB. Your file stays private to your account.</p>
-        <form method="POST" action="{{ route('datasets.store') }}" enctype="multipart/form-data" class="form form-row">
-            @csrf
-            <input type="file" name="file" accept=".csv,.txt,.xlsx,.xls" required>
-            <button type="submit" class="button">Upload</button>
-        </form>
-        @error('file') <p class="field-error">{{ $message }}</p> @enderror
-    </section>
-
-    <section class="card">
-        <h2>Your datasets</h2>
-        @if ($datasets->isEmpty())
-            <p class="muted empty-state">No datasets yet. Upload a file to get started.</p>
-        @else
-            <table class="data-table">
-                <thead><tr><th>Name</th><th>Status</th><th class="num">Rows</th><th class="num">Columns</th><th class="num">Health</th><th>Uploaded</th></tr></thead>
-                <tbody>
-                @foreach ($datasets as $dataset)
-                    <tr>
-                        <td><a href="{{ route('datasets.show', $dataset) }}">{{ $dataset->name }}</a></td>
-                        <td><span class="status status-{{ $dataset->status }}">{{ $dataset->status }}</span></td>
-                        <td class="num">{{ number_format($dataset->row_count) }}</td>
-                        <td class="num">{{ $dataset->col_count }}</td>
-                        <td class="num">{{ $dataset->health_score ?? '–' }}</td>
-                        <td>{{ $dataset->created_at->diffForHumans() }}</td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        @endif
-    </section>
-
     @if ($analyses->isNotEmpty())
-        <section class="card">
-            <h2>Recent questions</h2>
-            <ul class="plain-list">
+        <div class="section-title">Recent questions</div>
+        <div class="card" style="padding: 0.4rem 1rem">
+            <ul class="list">
                 @foreach ($analyses as $analysis)
-                    <li>
-                        <a href="{{ route('analyses.show', $analysis) }}">{{ \Illuminate\Support\Str::limit($analysis->question, 110) }}</a>
-                        <span class="muted">· {{ $analysis->dataset?->name }} · <span class="status status-{{ $analysis->status->value }}">{{ $analysis->status->value }}</span></span>
+                    <li class="list-item">
+                        <span class="lead-icon"><x-icon name="message" /></span>
+                        <div class="grow">
+                            <a class="title" href="{{ route('analyses.show', $analysis) }}">{{ $analysis->question }}</a>
+                            <div class="sub">
+                                {{ $analysis->dataset?->name ?? 'Deleted dataset' }}
+                                @if ($analysis->plan) · {{ str_replace('_', ' ', $analysis->plan->chosen_method) }} @endif
+                                · {{ $analysis->created_at->diffForHumans() }}
+                            </div>
+                        </div>
+                        <span class="status status-{{ $analysis->status->value }}">{{ str_replace('_', ' ', $analysis->status->value) }}</span>
                     </li>
                 @endforeach
             </ul>
-        </section>
+        </div>
     @endif
 @endsection

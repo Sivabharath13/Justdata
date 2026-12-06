@@ -101,7 +101,7 @@ class RegisterTest extends TestCase
         $this->post('/register', $this->validInput(['name' => 'Zoë 李 <b>']));
 
         $this->assertSame('Zoë 李 <b>', User::sole()->name);
-        $this->get('/dashboard')->assertSee('Hello, Zoë 李 &lt;b&gt;', false);
+        $this->get('/dashboard')->assertSee(', Zoë 李 &lt;b&gt;</h1>', false)->assertDontSee('<b></h1>', false);
     }
 
     public function test_register_rejects_duplicate_email_case_insensitively(): void

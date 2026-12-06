@@ -16,9 +16,11 @@ repo/
                                     AnalysisResult, Chart, Report, CleaningLog
     app/Policies/                   DatasetPolicy, AnalysisJobPolicy (ownership, deny as 404)
     database/migrations/
-    resources/views/                layouts/, pages/ (upload, dataset, ask, results, history, dev/jobs)
+    resources/views/                layouts/ (app shell, auth), components/icon, pages/ (dashboard, dataset, analysis report, settings, auth, dev/jobs)
     public/css/app.css
-    public/js/                      api.js, job-progress.js (polls /api/jobs/{id}), charts.js, tables.js, pages/*.js
+    public/js/                      api.js, job-progress.js (polls /api/jobs/{id}), charts.js (themed), tables.js, tabs.js, report-format.js (metric labels/readings), pages/*.js
+    public/css/app.css              design tokens (light/dark), shell, components, print
+    app/Services/LlmSettingsService.php  per-user LLM settings; AES-256-GCM key encryption (engine: app/llm/user_settings.py)
     routes/web.php                  GET /health -> {"status":"ok","db":bool};
                                     GET /api/jobs/{job} (auth group, session; no routes/api.php, no Sanctum)
     tests/Feature/                  run on in-memory SQLite (phpunit.xml)

@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\JobStatusController;
+use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class)->name('health');
@@ -25,6 +26,9 @@ Route::middleware('auth')->group(function (): void {
     Route::redirect('/', '/dashboard');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
+    Route::put('/settings', [SettingsController::class, 'update'])->middleware('throttle:20,1')->name('settings.update');
 
     Route::get('/api/jobs/{job}', JobStatusController::class)
         ->whereNumber('job')

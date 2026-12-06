@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry for every change (every commit). Keep each entry under 10 lines.
 
+## 2026-12-06 07:00 | M09/M21 | feat
+What: UI redesign (app shell + sidebar, dashboard with stats and drag-drop upload, dataset workspace, analysis report page with answer, findings, KPIs + plain readings, evidence, method/checks, limitations, prep timeline, code, follow-ups, print/PDF, dark mode) and a Settings page for per-user LLM provider/model/API key
+Why: user asked for a world-class UI, a meaningful report, and model/key settings in the app
+Files: web/public/css/app.css, layouts/{app,auth}, components/icon, pages/*, public/js/{charts,tables,tabs,report-format}.js + pages/*.js; SettingsController, UpdateLlmSettingsRequest, LlmSettingsService, UserLlmSetting, 2 migrations (user_llm_settings, reports.answered_by), config/llm.php; engine app/llm/user_settings.py, analyze.py answered_by
+Tests: artisan 85 passed (SettingsTest: encryption at rest, last-4 only, keep/remove key, validation, per-user) | pytest 105 passed (PHP->Python AES-GCM vector) | live: e2e upload->ask->report 200, settings save -> engine decrypts
+Next: clarifying question + plan approval pause; live test with a real key; fine-tune pass (security-reviewer on settings/keys)
+Gotchas: table.append(x).append(y) fails (append returns undefined) - was a latent bug in tables.js. Key encryption binds AAD "user:{id}" so a ciphertext copied to another row will not decrypt.
+
 ## 2026-12-06 05:00 | M07/M20 | feat
 What: LLM brain - senior-analyst agent (user's system prompt) over OpenAI-compatible API (OpenRouter or Gemini). Tools: method_guide (knowledge), past_analyses (memory), validate_method, run_method (tested stats), run_sql (SELECT-only on in-memory SQLite copy), run_python (sandbox), make_chart, final_answer. Grounding check on its text. Rule pipeline is the fallback (no key / API error / bad answer).
 Why: user wants the LLM as the brain that uses tools, with code computing every number

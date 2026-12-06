@@ -80,8 +80,17 @@ CREATE TABLE reports (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   job_id BIGINT UNSIGNED NOT NULL, summary TEXT NOT NULL, body JSON NOT NULL,
   caveats JSON NULL, follow_ups JSON NULL, grounding_passed BOOLEAN DEFAULT FALSE,
+  answered_by VARCHAR(140) NULL,               -- "AI analyst · model" or "Built-in rules (...)"
   pdf_path VARCHAR(255) NULL, xlsx_path VARCHAR(255) NULL,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL, INDEX (job_id));
+
+CREATE TABLE user_llm_settings (             -- Settings page: the analyst brain per user
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL UNIQUE, enabled BOOLEAN DEFAULT TRUE,
+  provider VARCHAR(20) NOT NULL, model VARCHAR(120) NOT NULL, base_url VARCHAR(255) NULL,
+  api_key_encrypted TEXT NULL,                 -- AES-256-GCM, LLM_SETTINGS_KEY, AAD user:{id}
+  key_hint VARCHAR(8) NULL,                    -- last 4 chars, for display
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL);
 
 CREATE TABLE knowledge_chunks (               -- RAG (Phase 4)
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

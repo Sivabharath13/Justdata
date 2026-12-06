@@ -67,6 +67,7 @@ Risks: MariaDB vs SQLite differences (checked by db-marked engine tests and manu
 ### M08 EDA + descriptive analysis [x]
 - [x] MVP: EDA, group breakdowns, trends. Review + polish in fine-tune pass.
 ### M09 Results UI (summary, tables, charts) [x]
+- [x] Redesign: app shell + sidebar, dashboard (stats, drag-drop upload, dataset cards), dataset workspace (ask composer, health gauge, tabs), analysis report (answer, findings, KPIs with plain readings, evidence, method + checks, limitations, prep timeline, code, follow-ups, print/PDF), dark mode.
 - [x] MVP: results page: summary, findings, KPIs, tables, ECharts, How we did it tab. Review + polish in fine-tune pass.
 
 ## Phase 2 - Method intelligence
@@ -95,7 +96,9 @@ Risks: MariaDB vs SQLite differences (checked by db-marked engine tests and manu
 ### M20 Sandbox for custom code [~]
 - [x] Local layer: separate process, empty env, rlimits, timeout, audit hook (no network/shell/secrets).
 - [ ] Production layer: container with no network (with M23).
-### M21 History, follow-ups, teams [ ]
+### M21 History, follow-ups, teams [~]
+- [x] Settings page: per-user LLM provider/model/key (AES-256-GCM, key shown as last 4), on/off switch; report shows who answered.
+- [x] One-click follow-up questions on the report.
 
 ## Phase 5 - Platform and launch
 ### M22 MCP server [ ]

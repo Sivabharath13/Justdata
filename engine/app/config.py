@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_timeout_seconds: float = 90
     llm_max_steps: int = 12
+    # Same value as web/.env: decrypts the API keys users save on the Settings page.
+    llm_settings_key: SecretStr = SecretStr("")
 
     # Sandbox for LLM-written Python (separate process, no network, limits).
     sandbox_timeout_seconds: int = 20

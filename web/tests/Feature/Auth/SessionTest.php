@@ -26,7 +26,7 @@ class SessionTest extends TestCase
         $this->actingAs(User::factory()->create(['name' => 'Ada']))
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Hello, Ada');
+            ->assertSee(', Ada</h1>', false);
     }
 
     public function test_home_redirects_logged_in_user_to_dashboard(): void

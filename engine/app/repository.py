@@ -145,13 +145,14 @@ def save_analysis(connection: Connection, job_id: int, output: dict[str, Any]) -
     connection.execute(
         text(
             "INSERT INTO reports (job_id, summary, body, caveats, follow_ups, grounding_passed,"
-            " created_at, updated_at) VALUES (:job, :summary, :body, :caveats, :follow_ups, :grounded,"
-            " NOW(), NOW())"
+            " answered_by, created_at, updated_at) VALUES (:job, :summary, :body, :caveats, :follow_ups,"
+            " :grounded, :answered_by, NOW(), NOW())"
         ),
         {
             "job": job_id, "summary": report["summary"], "body": _json(report["body"]),
             "caveats": _json(report["caveats"]), "follow_ups": _json(report["follow_ups"]),
             "grounded": report["grounding_passed"],
+            "answered_by": report.get("answered_by"),
         },
     )  # fmt: skip
 
